@@ -16,28 +16,38 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isExecutiveToken() {
+      return isAuthenticated() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email in [
+          'kartikeyatiwari03@gmail.com',
+          'rawalsingh9800@gmail.com'
+        ];
+    }
+
     function getAdminData() {
       return get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data;
     }
 
     function isAdmin() {
-      return isAuthenticated() && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid));
+      return isExecutiveToken() || (isAuthenticated() && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)));
     }
 
     function isSuperAdmin() {
-      return isAdmin() && getAdminData().role == 'SUPER_ADMIN';
+      return (isAuthenticated() && request.auth.token.email_verified == true && request.auth.token.email == 'kartikeyatiwari03@gmail.com') ||
+        (isAuthenticated() && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)) && getAdminData().role == 'SUPER_ADMIN');
     }
 
     function isNodalOfficer() {
-      return isAdmin() && (getAdminData().role == 'SUPER_ADMIN' || getAdminData().role == 'NODAL_OFFICER');
+      return isExecutiveToken() || (isAdmin() && (getAdminData().role == 'SUPER_ADMIN' || getAdminData().role == 'NODAL_OFFICER'));
     }
 
     function isDeptLiaison(deptCode) {
-      return isAdmin() && (
+      return isExecutiveToken() || (isAuthenticated() && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)) && (
         getAdminData().role == 'SUPER_ADMIN' ||
         getAdminData().role == 'NODAL_OFFICER' ||
         (getAdminData().role == 'DEPT_LIAISON' && getAdminData().departmentCode == deptCode)
-      );
+      ));
     }
 
     // -------------------------------------------------------------------------
@@ -85,11 +95,13 @@ service cloud.firestore {
 
       // Updates: Restricted strictly to authenticated, department-authorized Union Admins.
       // Unauthenticated thread injection and unauthenticated withdrawal mutations are disabled.
-      // Enforces monotonic lifecycle boundaries so RESOLVED / WITHDRAWN_BY_STUDENT cases cannot be reopened.
+      // Locks WITHDRAWN_BY_STUDENT permanently and blocks reverting RESOLVED back to raw SUBMITTED,
+      // while allowing executive Undo / Reopen from RESOLVED to active review stages.
       allow update: if
         isAdmin() &&
         isDeptLiaison(resource.data.department) &&
-        !(resource.data.status in ['RESOLVED', 'WITHDRAWN_BY_STUDENT']) &&
+        resource.data.status != 'WITHDRAWN_BY_STUDENT' &&
+        !(resource.data.status == 'RESOLVED' && request.resource.data.status == 'SUBMITTED') &&
         request.resource.data.status in ['SUBMITTED', 'TRIAGED', 'INVESTIGATING', 'ACTION_PROPOSED', 'RESOLVED', 'WITHDRAWN_BY_STUDENT'] &&
         request.resource.data.trackToken == resource.data.trackToken &&
         request.resource.data.isAnonymous == resource.data.isAnonymous &&

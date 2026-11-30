@@ -97,7 +97,7 @@ const VALID_TRANSITIONS = {
   TRIAGED: ['INVESTIGATING', 'ACTION_PROPOSED', 'RESOLVED', 'WITHDRAWN_BY_STUDENT'],
   INVESTIGATING: ['ACTION_PROPOSED', 'RESOLVED', 'WITHDRAWN_BY_STUDENT'],
   ACTION_PROPOSED: ['RESOLVED', 'INVESTIGATING', 'WITHDRAWN_BY_STUDENT'],
-  RESOLVED: [],
+  RESOLVED: ['TRIAGED', 'INVESTIGATING', 'ACTION_PROPOSED'],
   WITHDRAWN_BY_STUDENT: []
 };
 
@@ -759,14 +759,82 @@ class AdminRepository {
     return null;
   }
 
+  async fetchPrivateContextMap() {
+    if (typeof fetch === 'undefined') return new Map();
+    const idToken = await this.getVerifiedFirebaseIdToken();
+    if (!idToken) return new Map();
+
+    try {
+      const endpoint = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/grievances?pageSize=200`;
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${idToken}` },
+        cache: 'no-store'
+      });
+      if (!res.ok) return new Map();
+
+      const data = await res.json().catch(() => null);
+      const map = new Map();
+      if (!data || !Array.isArray(data.documents)) return map;
+
+      for (const docItem of data.documents) {
+        const f = docItem.fields || {};
+        const token = String(f.trackToken?.stringValue || '').trim().toUpperCase();
+        if (!token) continue;
+        map.set(token, {
+          title: f.title?.stringValue || '',
+          description: f.description?.stringValue || '',
+          status: f.status?.stringValue || '',
+          category: f.category?.stringValue || '',
+          department: f.department?.stringValue || '',
+          severity: f.severity?.stringValue || '',
+          privateContextSynced: true
+        });
+      }
+      return map;
+    } catch (err) {
+      console.warn('Private Firestore context fetch error:', err);
+      return new Map();
+    }
+  }
+
+  async syncCaseStatusToFirestore(trackToken, newStatus) {
+    if (typeof fetch === 'undefined' || !trackToken || !newStatus) return false;
+    const idToken = await this.getVerifiedFirebaseIdToken();
+    if (!idToken) return false;
+    try {
+      const cleanToken = encodeURIComponent(String(trackToken).trim().toUpperCase());
+      const endpoint = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/grievances/${cleanToken}?updateMask.fieldPaths=status`;
+      const res = await fetch(endpoint, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          fields: {
+            status: { stringValue: String(newStatus) }
+          }
+        })
+      });
+      return res.ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
   /**
    * Synchronize all grievances live from the public immutable Google Sheet ledger
+   * and hydrate confidential non-PII query context from Firestore for signed-in executives.
    */
   async syncFromGoogleSheet() {
     if (typeof fetch === 'undefined') return this.getAll();
     try {
       const csvUrl = `${getGoogleSheetCsvUrl()}&t=${Date.now()}`;
-      const res = await fetch(csvUrl, { cache: 'no-store' });
+      const [res, privateContextMap] = await Promise.all([
+        fetch(csvUrl, { cache: 'no-store' }),
+        this.fetchPrivateContextMap()
+      ]);
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       const text = await res.text();
       const rows = parseCSV(text);
@@ -789,6 +857,14 @@ class AdminRepository {
 
       const merged = [];
       for (const remote of remoteGrievances) {
+        const priv = privateContextMap.get(remote.trackToken.toUpperCase()) || null;
+        const enrichedRemote = priv ? {
+          ...remote,
+          title: priv.title || remote.title,
+          description: priv.description || remote.description,
+          privateContextSynced: true
+        } : remote;
+
         const existing = localMap.get(remote.trackToken.toUpperCase()) || (remote.ticketId && localMap.get(remote.ticketId.toUpperCase()));
         if (existing) {
           const keepLocalStatus = Boolean(existing.pendingSheetSync && existing.status !== remote.status);
@@ -798,9 +874,15 @@ class AdminRepository {
             ? existing.timeline
             : (remote.timeline || existing.timeline);
 
+          const isMaskedTitle = (tStr) => !tStr || tStr.includes('Details Shielded') || tStr.includes('[WITHDRAWN');
+          const isMaskedDesc = (dStr) => !dStr || dStr.includes('[CONFIDENTIAL_TESTIMONY_WITHHELD_PUBLICLY]');
+
           merged.push({
-            ...remote,
+            ...enrichedRemote,
             ...existing,
+            title: !isMaskedTitle(priv?.title) ? priv.title : (!isMaskedTitle(existing.title) ? existing.title : enrichedRemote.title),
+            description: !isMaskedDesc(priv?.description) ? priv.description : (!isMaskedDesc(existing.description) ? existing.description : enrichedRemote.description),
+            privateContextSynced: Boolean(priv?.privateContextSynced || existing.privateContextSynced),
             status: finalStatus,
             pendingSheetSync: pendingStill,
             timeline: finalTimeline
@@ -808,7 +890,7 @@ class AdminRepository {
           localMap.delete(remote.trackToken.toUpperCase());
           if (existing.ticketId) localMap.delete(existing.ticketId.toUpperCase());
         } else {
-          merged.push(remote);
+          merged.push(enrichedRemote);
         }
       }
 
@@ -871,22 +953,43 @@ const adminRepo = new AdminRepository();
 // ============================================================================
 
 const adminState = {
+  theme: (typeof localStorage !== 'undefined' && localStorage.getItem('samadhan_admin_theme')) || 'dark',
   filterCategory: 'ALL',
   filterStatus: 'ALL',
   filterQuick: 'ALL', // 'ALL', 'URGENT', 'IN_PROGRESS', 'RESOLVED', 'ANONYMOUS'
   searchQuery: '',
   selectedTicket: null,
+  pendingConfirmResolve: null,
+  lastStatusChange: null,
   activeHandshake: null,
   isWhitelistModalOpen: false,
   isPasscodeModalOpen: false,
   isSheetModalOpen: false,
-  guideDismissed: localStorage.getItem('samadhan_admin_guide_dismissed') === '1',
-  syncBanner: null, // { type: 'success' | 'warning' | 'info', message: string }
+  guideDismissed: (typeof localStorage !== 'undefined' && localStorage.getItem('samadhan_admin_guide_dismissed') === '1'),
+  syncBanner: null, // { type: 'success' | 'warning' | 'info', message: string, canUndo?: boolean }
   authLoading: false,
   authError: null,
   authSuccess: null,
   showPassword: false
 };
+
+if (typeof document !== 'undefined' && document.documentElement) {
+  document.documentElement.setAttribute('data-theme', adminState.theme === 'light' ? 'light' : 'dark');
+}
+
+function renderAdminThemeToggle() {
+  const isLight = adminState.theme === 'light';
+  return `
+    <div class="theme-switch-container" role="group" aria-label="Admin cockpit color theme">
+      <button type="button" onclick="setAdminTheme('light')" aria-pressed="${isLight}" class="theme-switch-btn ${isLight ? 'active' : ''}" title="Switch to Light Mode">
+        ☀️ <span class="hidden sm:inline">Light</span>
+      </button>
+      <button type="button" onclick="setAdminTheme('dark')" aria-pressed="${!isLight}" class="theme-switch-btn ${!isLight ? 'active' : ''}" title="Switch to Dark Mode">
+        🌙 <span class="hidden sm:inline">Dark</span>
+      </button>
+    </div>
+  `;
+}
 
 // ============================================================================
 // 6. MAIN RENDER ROUTER
@@ -938,9 +1041,12 @@ function renderAdminSignIn(root) {
             </p>
           </div>
         </div>
-        <a href="/index.html" class="min-h-[40px] text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-white/10 transition hover:border-amber-400/50">
-          🌐 <span>Public Portal</span>
-        </a>
+        <div class="flex items-center gap-2">
+          ${renderAdminThemeToggle()}
+          <a href="/index.html" class="min-h-[40px] text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-white/10 transition hover:border-amber-400/50">
+            🌐 <span>Public Portal</span>
+          </a>
+        </div>
       </div>
     </header>
 
@@ -1253,6 +1359,9 @@ function renderAdminCockpit(root, session) {
           </button>
           ` : ''}
 
+          <!-- Light / Dark Theme Switch -->
+          ${renderAdminThemeToggle()}
+
           <!-- Public Student Portal Link -->
           <a href="/index.html" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-white/10 flex items-center gap-1 transition">
             🌐 <span>Public Portal</span>
@@ -1300,9 +1409,16 @@ function renderAdminCockpit(root, session) {
       </div>
 
       ${adminState.syncBanner ? `
-        <div role="status" aria-live="polite" class="p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${adminState.syncBanner.type === 'success' ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200' : (adminState.syncBanner.type === 'warning' ? 'bg-amber-950/70 border-amber-500/40 text-amber-200' : 'bg-zinc-900 border-white/10 text-zinc-200')}">
-          <span>${escapeHtml(adminState.syncBanner.message)}</span>
-          <button type="button" onclick="dismissSyncBanner()" aria-label="Dismiss notification" class="min-w-[32px] min-h-[32px] font-bold px-2 py-0.5 rounded-lg hover:bg-white/10">✕</button>
+        <div role="status" aria-live="polite" class="p-3.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-3 ${adminState.syncBanner.type === 'success' ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200' : (adminState.syncBanner.type === 'warning' ? 'bg-amber-950/70 border-amber-500/40 text-amber-200' : 'bg-zinc-900 border-white/10 text-zinc-200')}">
+          <span class="flex-1 min-w-[200px]">${escapeHtml(adminState.syncBanner.message)}</span>
+          <div class="flex items-center gap-2">
+            ${adminState.syncBanner.canUndo && adminState.lastStatusChange ? `
+              <button type="button" onclick="undoLastStatusChange()" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition shadow-sm">
+                ↶ Undo (${escapeHtml(LIFECYCLE_STAGES.find(s => s.key === adminState.lastStatusChange.prevStatus)?.label || adminState.lastStatusChange.prevStatus)})
+              </button>
+            ` : ''}
+            <button type="button" onclick="dismissSyncBanner()" aria-label="Dismiss notification" class="min-w-[32px] min-h-[32px] font-bold px-2 py-0.5 rounded-lg hover:bg-white/10">✕</button>
+          </div>
         </div>
       ` : ''}
 
@@ -1693,9 +1809,20 @@ function renderTicketInspectionModal(ticketId) {
           </div>
         </div>
 
-        <!-- Detailed Description -->
-        <div>
-          <label class="form-label text-slate-300 font-bold text-xs">Submitted Grievance Testimony</label>
+        <!-- Detailed Description (Confidential Admin Context Vault) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label class="form-label text-slate-300 font-bold text-xs mb-0">Submitted Grievance Context &amp; Testimony</label>
+            ${g.privateContextSynced ? `
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                🔒 Private Admin Context (Zero User PII)
+              </span>
+            ` : (String(g.description || '').includes('[CONFIDENTIAL_TESTIMONY_WITHHELD_PUBLICLY]') ? `
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                ℹ️ Pre-Vault Public Sheet Record (Full Context Available on New Submissions)
+              </span>
+            ` : '')}
+          </div>
           <div class="p-3.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-wrap">${escapeHtml(g.description)}</div>
         </div>
 
@@ -1731,7 +1858,7 @@ function renderTicketInspectionModal(ticketId) {
         </div>
 
         <!-- Milestone Status Advance Form -->
-        <div class="p-4 bg-slate-950 border-2 border-slate-800 rounded-xl space-y-2.5">
+        <div class="p-4 bg-slate-950 border-2 border-slate-800 rounded-xl space-y-3">
           <div>
             <label class="form-label text-amber-400 font-black text-xs uppercase tracking-wider mb-0.5 block">
               Update Grievance Status
@@ -1740,15 +1867,41 @@ function renderTicketInspectionModal(ticketId) {
               Select the next valid stage. Updates publish live to the Public Transparency Sheet and Student Tracker.
             </p>
           </div>
+          ${g.status === 'RESOLVED' ? `
+            <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 flex items-center justify-between gap-2 flex-wrap">
+              <span>✓ This case is marked <strong>Resolved &amp; Closed</strong>. Mistakenly closed? Select <strong>Under Union Review</strong>, <strong>Action in Progress</strong>, or <strong>Resolution Proposed</strong> below to reopen with an audit note.</span>
+            </div>
+          ` : ''}
+          ${adminState.pendingConfirmResolve === g.ticketId ? `
+            <div class="p-3.5 rounded-xl bg-amber-500/15 border-2 border-amber-500/60 space-y-2.5 text-xs">
+              <div class="font-bold text-amber-300">
+                Confirm closing ${escapeHtml(g.trackToken)} as Resolved &amp; Closed?
+              </div>
+              <p class="text-[11px] text-slate-300">
+                Confirmation prevents accidental clicks while reviewing cases. You can still Undo or Reopen later if needed.
+              </p>
+              <div class="flex items-center gap-2 justify-end">
+                <button type="button" onclick="cancelResolveConfirmation()" class="btn btn-secondary text-xs">
+                  Cancel
+                </button>
+                <button type="button" onclick="confirmResolveTicket('${escapeHtml(g.ticketId)}')" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs">
+                  ✓ Confirm Mark Resolved
+                </button>
+              </div>
+            </div>
+          ` : ''}
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             ${LIFECYCLE_STAGES.map(s => {
               const isCurrent = g.status === s.key;
               const isAllowed = isCurrent || (VALID_TRANSITIONS[g.status] || []).includes(s.key);
+              const clickAction = (s.key === 'RESOLVED' && !isCurrent)
+                ? `requestResolveConfirmation('${escapeHtml(g.ticketId)}')`
+                : `updateTicketMilestone('${escapeHtml(g.ticketId)}', '${s.key}')`;
               return `
               <button 
                 type="button"
                 ${!isAllowed ? 'disabled' : ''}
-                onclick="updateTicketMilestone('${escapeHtml(g.ticketId)}', '${s.key}')" 
+                onclick="${clickAction}" 
                 class="px-2.5 py-2 text-xs font-bold rounded-lg border-2 transition ${isCurrent ? 'bg-amber-500 text-black border-amber-400 font-black shadow-sm' : (!isAllowed ? 'bg-slate-950 text-slate-600 border-slate-800 opacity-50 cursor-not-allowed' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500')}"
               >
                 ${escapeHtml(s.label)}
@@ -2312,14 +2465,43 @@ window.handleAdminFilterStatus = function(status) {
   renderAdminApp();
 };
 
+window.setAdminTheme = function(newTheme) {
+  const safeTheme = newTheme === 'light' ? 'light' : 'dark';
+  adminState.theme = safeTheme;
+  try {
+    localStorage.setItem('samadhan_admin_theme', safeTheme);
+  } catch (e) {}
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.setAttribute('data-theme', safeTheme);
+  }
+  renderAdminApp();
+};
+
 window.inspectTicket = function(ticketId) {
   adminState.selectedTicket = ticketId;
+  adminState.pendingConfirmResolve = null;
   renderAdminApp();
 };
 
 window.closeInspectionModal = function() {
   adminState.selectedTicket = null;
+  adminState.pendingConfirmResolve = null;
   renderAdminApp();
+};
+
+window.requestResolveConfirmation = function(ticketId) {
+  adminState.pendingConfirmResolve = ticketId;
+  renderAdminApp();
+};
+
+window.cancelResolveConfirmation = function() {
+  adminState.pendingConfirmResolve = null;
+  renderAdminApp();
+};
+
+window.confirmResolveTicket = function(ticketId) {
+  adminState.pendingConfirmResolve = null;
+  updateTicketMilestone(ticketId, 'RESOLVED');
 };
 
 window.toggleOllamaAssist = function(checked) {
@@ -2338,31 +2520,43 @@ window.runOllamaTriageAdvisory = async function(ticketId) {
   renderAdminApp();
 };
 
-window.updateTicketMilestone = async function(ticketId, newStage) {
+async function applyMilestoneTransition(ticketId, newStage, options = {}) {
   const session = adminRepo.getSession();
   if (!session) return;
   const existing = adminRepo.getAll().find(item => item.ticketId === ticketId || item.trackToken === ticketId);
   if (!existing) return;
-  if (existing.status !== newStage) {
-    const allowed = VALID_TRANSITIONS[existing.status] || [];
+
+  const prevStage = existing.status;
+  if (prevStage !== newStage) {
+    const allowed = VALID_TRANSITIONS[prevStage] || [];
     if (!allowed.includes(newStage)) {
       adminState.syncBanner = {
         type: 'warning',
-        message: `Blocked invalid lifecycle transition from ${existing.status} to ${newStage}.`
+        message: `Blocked invalid lifecycle transition from ${prevStage} to ${newStage}.`
       };
       renderAdminApp();
       return;
     }
   }
+
   const profile = adminRepo.getExecutiveProfile(session.email);
   const stageObj = LIFECYCLE_STAGES.find(s => s.key === newStage);
   const stageLabel = stageObj ? stageObj.label : newStage;
-  const noteText = `Status updated to ${stageLabel} by ${profile.name}.`;
+  const prevObj = LIFECYCLE_STAGES.find(s => s.key === prevStage);
+  const prevLabel = prevObj ? prevObj.label : prevStage;
+  const isReopenOrUndo = Boolean(options.isUndo || prevStage === 'RESOLVED');
+  const noteText = options.isUndo
+    ? `Status reverted (Undo) from ${prevLabel} back to ${stageLabel} by ${profile.name}.`
+    : (prevStage === 'RESOLVED' && newStage !== 'RESOLVED'
+        ? `Case reopened from Resolved to ${stageLabel} by ${profile.name}.`
+        : `Status updated to ${stageLabel} by ${profile.name}.`);
 
   const updated = adminRepo.update(ticketId, g => {
     g.status = newStage;
     if (newStage === 'RESOLVED' || newStage === 'WITHDRAWN_BY_STUDENT') {
       g.closedAt = new Date().toISOString();
+    } else {
+      delete g.closedAt;
     }
     g.pendingSheetSync = true;
     g.localModifiedAt = Date.now();
@@ -2375,21 +2569,36 @@ window.updateTicketMilestone = async function(ticketId, newStage) {
     return g;
   });
 
+  if (prevStage !== newStage && !options.isUndo) {
+    adminState.lastStatusChange = {
+      ticketId: updated ? updated.ticketId : ticketId,
+      trackToken: updated ? updated.trackToken : ticketId,
+      prevStatus: prevStage,
+      newStatus: newStage,
+      timestamp: Date.now()
+    };
+  } else if (options.isUndo) {
+    adminState.lastStatusChange = null;
+  }
+
   adminState.syncBanner = {
     type: 'info',
-    message: `Updating ${updated ? updated.trackToken : ticketId} status to ${stageLabel} on Public Transparency Ledger...`
+    message: `${isReopenOrUndo ? 'Reverting' : 'Updating'} ${updated ? updated.trackToken : ticketId} status to ${stageLabel}...`
   };
   renderAdminApp();
 
   if (updated) {
-    const syncRes = await adminRepo.syncCaseUpdateToGoogleSheet({
-      action: 'updateStatus',
-      trackToken: updated.trackToken,
-      status: newStage,
-      note: noteText,
-      actorName: profile.name,
-      actorEmail: session.email
-    });
+    const [syncRes] = await Promise.all([
+      adminRepo.syncCaseUpdateToGoogleSheet({
+        action: 'updateStatus',
+        trackToken: updated.trackToken,
+        status: newStage,
+        note: noteText,
+        actorName: profile.name,
+        actorEmail: session.email
+      }),
+      adminRepo.syncCaseStatusToFirestore(updated.trackToken, newStage)
+    ]);
 
     if (syncRes.synced) {
       adminRepo.update(ticketId, g => {
@@ -2398,21 +2607,34 @@ window.updateTicketMilestone = async function(ticketId, newStage) {
       });
       adminState.syncBanner = {
         type: 'success',
-        message: `✓ ${updated.trackToken} updated to ${stageLabel} and synced live to the Google Sheet & Student Tracker.`
+        message: `✓ ${updated.trackToken} updated to ${stageLabel} and synced live.`,
+        canUndo: Boolean(adminState.lastStatusChange && !options.isUndo)
       };
     } else if (syncRes.reason === 'no_firebase_token') {
       adminState.syncBanner = {
         type: 'warning',
-        message: `Saved locally for ${updated.trackToken}. To publish updates globally for students, sign in using Google Identity.`
+        message: `Saved locally for ${updated.trackToken}. To publish updates globally, sign in using Google Identity.`,
+        canUndo: Boolean(adminState.lastStatusChange && !options.isUndo)
       };
     } else {
       adminState.syncBanner = {
         type: 'warning',
-        message: `Saved locally for ${updated.trackToken}. Sheet sync pending (${syncRes.message || syncRes.reason || 're-deploy Apps Script to enable write sync'}).`
+        message: `Saved locally for ${updated.trackToken}. Sheet sync pending (${syncRes.message || syncRes.reason || 're-deploy Apps Script to enable write sync'}).`,
+        canUndo: Boolean(adminState.lastStatusChange && !options.isUndo)
       };
     }
     renderAdminApp();
   }
+}
+
+window.updateTicketMilestone = async function(ticketId, newStage) {
+  await applyMilestoneTransition(ticketId, newStage, { isUndo: false });
+};
+
+window.undoLastStatusChange = async function() {
+  const last = adminState.lastStatusChange;
+  if (!last) return;
+  await applyMilestoneTransition(last.ticketId || last.trackToken, last.prevStatus, { isUndo: true });
 };
 
 window.addTicketActionNote = async function(eventOrId, maybeTicketId) {

@@ -263,7 +263,15 @@ const I18N = {
     chat_input_ph: "Ask about Director, Union 2026/27, or paste UDSC-2026-... token",
     chat_open_btn: "Open Chat",
     chat_send_btn: "Ask",
-    chat_close_btn: "Close Pratibaddha"
+    chat_close_btn: "Close Pratibaddha",
+
+    // System Highlights Modal & Quick Guide
+    guide_btn_label: "Guide",
+    welcome_badge: "Welcome to S.A.M.A.D.H.A.N • UDSC 24/7",
+    welcome_title: "How This Portal Protects & Serves You",
+    welcome_sub: "Engineered under Project S.E.W.A. by the SDC Students' Union (2026/27) for fast, accountable campus grievance redressal.",
+    welcome_dont_show: "Don't show automatically on next visit (always accessible via Guide)",
+    welcome_cta: "Start Using Portal"
   },
   hi: {
     brand_title: "समाधान (S.A.M.A.D.H.A.N)",
@@ -431,7 +439,15 @@ const I18N = {
     chat_input_ph: "निदेशक, छात्र संघ 2026/27 या UDSC-2026-... टोकन लिखें",
     chat_open_btn: "चैट खोलें",
     chat_send_btn: "पूछें",
-    chat_close_btn: "प्रतिबद्ध बंद करें"
+    chat_close_btn: "प्रतिबद्ध बंद करें",
+
+    // सिस्टम हाइलाइट्स व गाइड
+    guide_btn_label: "गाइड",
+    welcome_badge: "समाधान पोर्टल में स्वागत है • UDSC 24/7",
+    welcome_title: "यह पोर्टल आपकी सुरक्षा व सहायता कैसे करता है",
+    welcome_sub: "दक्षिण परिसर छात्र संघ (2026/27) की प्रोजेक्ट S.E.W.A. पहल — पारदर्शी, तेज़ और गोपनीय निवारण के लिए।",
+    welcome_dont_show: "अगली बार अपने-आप न दिखाएं (आप ऊपर 'गाइड' से कभी भी खोल सकते हैं)",
+    welcome_cta: "पोर्टल शुरू करें"
   }
 };
 
@@ -1054,6 +1070,48 @@ async function syncGrievanceToGoogleSheet(g) {
   return payload;
 }
 
+/**
+ * Private Admin Context Vault (Firestore REST — Zero User PII Stored)
+ * Sends query subject + narrative strictly to authenticated Union Executives so
+ * confidential / POSH matters are never blind in /admin while public Sheets stay masked.
+ */
+function syncAdminContextVault(g) {
+  if (typeof fetch === 'undefined' || !FIREBASE_CONFIG?.projectId || !FIREBASE_CONFIG?.apiKey) return;
+  try {
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/grievances?documentId=${encodeURIComponent(g.trackToken)}&key=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`;
+    const safeTitle = String(g.title || 'Student Grievance').trim().slice(0, 250);
+    const safeDesc = String(g.description || '').trim().slice(0, 4000);
+    const safeDept = String(g.department || 'South Campus').trim().slice(0, 150);
+    const consentIso = g.dpdpConsentTimestamp || new Date().toISOString();
+
+    const body = {
+      fields: {
+        trackToken: { stringValue: String(g.trackToken) },
+        category: { stringValue: String(g.category || 'OTHER') },
+        department: { stringValue: safeDept },
+        status: { stringValue: 'SUBMITTED' },
+        severity: { stringValue: String(g.severity || 'MEDIUM') },
+        title: { stringValue: safeTitle },
+        description: { stringValue: safeDesc },
+        isAnonymous: { booleanValue: Boolean(g.isAnonymous) },
+        studentName: { nullValue: null },
+        studentEmail: { nullValue: null },
+        studentPhone: { nullValue: null },
+        dpdpConsent: { booleanValue: true },
+        dpdpConsentTimestamp: { timestampValue: consentIso }
+      }
+    };
+
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).catch(err => console.warn('Admin context vault dispatch warning:', err));
+  } catch (err) {
+    console.warn('Admin context vault error:', err);
+  }
+}
+
 function renderTransparencyLedgerBanner() {
   const isHindi = state.language === 'hi';
   return `
@@ -1146,6 +1204,11 @@ const state = {
   chatBusy: false,
   chatMessages: [],
   kbIndex: null,
+
+  // System Highlights Welcome Modal & Draft Recovery state
+  welcomeModalOpen: false,
+  welcomeDontShowAgain: true,
+  draftRestored: false,
   
   // Track state
   searchToken: '',
@@ -1230,6 +1293,11 @@ function renderApp() {
 
         <!-- Right: Language & Theme Controls -->
         <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <button type="button" onclick="openWelcomeModal()" aria-label="${t('welcome_title')}" class="hidden sm:inline-flex px-2.5 py-1.5 min-h-[38px] text-xs font-semibold rounded-full border border-amber-600/35 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 transition items-center gap-1" title="${t('welcome_title')}">
+            <span>${iconSvg('sparkles', 'w-3.5 h-3.5')}</span>
+            <span>${t('guide_btn_label')}</span>
+          </button>
+
           <button type="button" onclick="toggleLanguage()" aria-label="${isHi ? 'Switch language to English' : 'भाषा हिंदी में बदलें'}" class="px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs font-semibold rounded-full border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition inline-flex items-center gap-1.5">
             ${iconSvg('globe', 'w-3.5 h-3.5 text-amber-700 dark:text-amber-400')}
             <span>${t('lang_toggle')}</span>
@@ -1319,6 +1387,9 @@ function renderApp() {
     <!-- Accessible Pratibaddha (प्रतिबद्ध) Grounded Chat Drawer -->
     ${state.chatOpen ? renderPratibaddhaDrawer() : ''}
 
+    <!-- Accessible System Highlights & Guide Welcome Modal -->
+    ${state.welcomeModalOpen ? renderWelcomeHighlightsModal() : ''}
+
     <!-- Institutional Footer -->
     <footer class="site-footer">
       <div class="footer-inner">
@@ -1351,6 +1422,7 @@ function renderApp() {
               <li><a href="#" onclick="navigateTab('track'); return false;">${iconSvg('search', 'w-3.5 h-3.5')}<span>${t('footer_service_track')}</span></a></li>
               <li><a href="#" onclick="navigateTab('insights'); return false;">${iconSvg('chart', 'w-3.5 h-3.5')}<span>${t('footer_service_telemetry')}</span></a></li>
               <li><a href="#" onclick="navigateTab('dpdp'); return false;">${iconSvg('shield', 'w-3.5 h-3.5')}<span>${t('footer_service_rights')}</span></a></li>
+              <li><a href="#" onclick="openWelcomeModal(); return false;">${iconSvg('book', 'w-3.5 h-3.5')}<span>${t('guide_btn_label')}</span></a></li>
               <li><a href="#" onclick="openFeedbackModal('Footer Quick Link'); return false;">${iconSvg('chat', 'w-3.5 h-3.5')}<span>${t('feedback_fab_label')}</span></a></li>
             </ul>
           </div>
@@ -1577,6 +1649,18 @@ function renderWizardStep2() {
         </div>
       ` : ''}
 
+      ${state.draftRestored && ((state.draftTitle || '').trim() || (state.draftDesc || '').trim()) ? `
+        <div class="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs flex flex-wrap items-center justify-between gap-2" role="status">
+          <div class="flex items-center gap-2 text-amber-900 dark:text-amber-300 font-semibold">
+            ${iconSvg('book', 'w-3.5 h-3.5 flex-shrink-0')}
+            <span>${state.language === 'hi' ? 'गैर-व्यक्तिगत ड्राफ्ट इस ब्राउज़र से पुनर्स्थापित किया गया।' : 'Restored saved non-PII draft from this browser.'}</span>
+          </div>
+          <button type="button" onclick="clearSavedDraftHandler()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-amber-600/30 text-amber-800 dark:text-amber-300 hover:bg-amber-500/15 transition">
+            ${state.language === 'hi' ? 'ड्राफ्ट मिटाएं' : 'Clear Draft'}
+          </button>
+        </div>
+      ` : ''}
+
       <div class="space-y-5">
         
         <div>
@@ -1587,6 +1671,7 @@ function renderWizardStep2() {
             required 
             maxlength="200"
             value="${escapeHtml(state.draftTitle || '')}"
+            oninput="state.draftTitle = this.value; saveDraftToStorage();"
             placeholder="${t('field_subject_ph')}" 
             class="form-input" 
           />
@@ -1595,7 +1680,7 @@ function renderWizardStep2() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="departmentSelect" class="form-label">${t('field_dept')} <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span></label>
-            <select id="departmentSelect" class="form-select">
+            <select id="departmentSelect" onchange="syncDraftInputsToState()" class="form-select">
               ${UDSC_DEPARTMENTS.map(d => `
                 <option value="${escapeHtml(d.id)}" ${state.draftDept === d.id ? 'selected' : ''}>${escapeHtml(state.language === 'hi' ? d.hi : d.en)}</option>
               `).join('')}
@@ -1608,6 +1693,7 @@ function renderWizardStep2() {
               type="date" 
               id="incidentDate" 
               value="${escapeHtml(defaultDate)}" 
+              onchange="syncDraftInputsToState()"
               class="form-input" 
             />
           </div>
@@ -1653,7 +1739,7 @@ function renderWizardStep2() {
             rows="4" 
             required 
             maxlength="3000"
-            oninput="const c = document.getElementById('descCharCount'); if (c) c.textContent = this.value.length + ' / 3000';"
+            oninput="const c = document.getElementById('descCharCount'); if (c) c.textContent = this.value.length + ' / 3000'; state.draftDesc = this.value; saveDraftToStorage();"
             placeholder="${t('field_desc_ph')}" 
             class="form-textarea"
           >${escapeHtml(state.draftDesc || '')}</textarea>
@@ -1872,6 +1958,7 @@ function renderSuccessScreen(g) {
 
 function renderTracker() {
   const g = state.activeGrievance;
+  const myTokens = repo.getAll().filter(item => item.filedLocally && !item.dpdpPurged && item.trackToken).slice(0, 6);
 
   return `
     <div class="max-w-4xl mx-auto space-y-5">
@@ -1898,6 +1985,28 @@ function renderTracker() {
             <span>${t('tracker_btn_search')}</span>
           </button>
         </form>
+
+        ${myTokens.length > 0 ? `
+          <div class="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
+                ${state.language === 'hi' ? 'इस ब्राउज़र में दर्ज आपके टोकन' : 'My Filed Tokens (This Browser)'}
+              </span>
+              <span class="text-[10px] font-mono text-slate-500 dark:text-zinc-500">${myTokens.length}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${myTokens.map(tok => {
+                const activeChip = (state.searchToken || '').toUpperCase() === tok.trackToken.toUpperCase();
+                return `
+                  <button type="button" onclick="trackSpecificTicket('${escapeHtml(tok.trackToken)}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold border transition min-h-[34px] ${activeChip ? 'bg-amber-600 text-white border-amber-600 dark:bg-amber-500 dark:text-zinc-950' : 'bg-slate-100 dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 border-slate-300 dark:border-zinc-700 hover:border-amber-500'}">
+                    <span>${escapeHtml(tok.trackToken)}</span>
+                    <span class="text-[9px] uppercase font-sans opacity-80">${escapeHtml(getStageLabel(tok.status))}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
       </div>
 
       ${g ? renderTicketDetails(g) : state.trackerNotFound ? `
@@ -2152,6 +2261,77 @@ function renderStudentRights() {
 // 11. CONTROLLER & ACTION HANDLERS
 // ============================================================================
 
+const DRAFT_STORAGE_KEY = 'samadhan_grievance_draft_v1';
+const WELCOME_SEEN_KEY = 'samadhan_highlights_seen_v64';
+
+function saveDraftToStorage() {
+  if (typeof localStorage === 'undefined') return;
+  const hasAnyContent = Boolean(
+    (state.draftTitle || '').trim() ||
+    (state.draftDesc || '').trim() ||
+    state.selectedCategory ||
+    state.draftDate
+  );
+  if (!hasAnyContent) {
+    try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (e) {}
+    return;
+  }
+  try {
+    // Privacy-first: ONLY persist non-PII grievance draft context; never cache student identity/email/phone
+    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+      selectedCategory: state.selectedCategory || null,
+      severity: state.severity || 'MEDIUM',
+      isAnonymous: Boolean(state.isAnonymous),
+      draftTitle: state.draftTitle || '',
+      draftDesc: state.draftDesc || '',
+      draftDept: state.draftDept || UDSC_DEPARTMENTS[0].id,
+      draftDate: state.draftDate || '',
+      savedAt: new Date().toISOString()
+    }));
+  } catch (e) {}
+}
+
+function loadSavedDraft() {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return false;
+    const hasSubstantive = Boolean((d.draftTitle || '').trim() || (d.draftDesc || '').trim() || d.selectedCategory);
+    if (!hasSubstantive) return false;
+    if (d.selectedCategory) state.selectedCategory = d.selectedCategory;
+    if (d.severity) state.severity = d.severity;
+    if (typeof d.isAnonymous === 'boolean') state.isAnonymous = d.isAnonymous;
+    if (typeof d.draftTitle === 'string') state.draftTitle = d.draftTitle;
+    if (typeof d.draftDesc === 'string') state.draftDesc = d.draftDesc;
+    if (typeof d.draftDept === 'string') state.draftDept = d.draftDept;
+    if (typeof d.draftDate === 'string') state.draftDate = d.draftDate;
+    state.draftRestored = Boolean((d.draftTitle || '').trim() || (d.draftDesc || '').trim());
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function clearSavedDraft() {
+  state.draftRestored = false;
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (e) {}
+  }
+}
+
+window.clearSavedDraftHandler = function() {
+  clearSavedDraft();
+  state.draftTitle = '';
+  state.draftDesc = '';
+  state.draftDept = UDSC_DEPARTMENTS[0].id;
+  state.draftDate = '';
+  state.severity = 'MEDIUM';
+  renderApp();
+  showToast(state.language === 'hi' ? 'सहेजा गया ड्राफ्ट हटाया गया।' : 'Saved non-PII draft cleared.');
+};
+
 function syncDraftInputsToState() {
   const titleEl = document.getElementById('incidentTitle');
   const descEl = document.getElementById('incidentDescription');
@@ -2168,6 +2348,7 @@ function syncDraftInputsToState() {
   if (nameEl) state.draftName = nameEl.value;
   if (emailEl) state.draftEmail = emailEl.value;
   if (phoneEl) state.draftPhone = phoneEl.value;
+  saveDraftToStorage();
 }
 
 window.navigateTab = function(tabName, skipHistory = false) {
@@ -2233,12 +2414,14 @@ window.setTheme = function(newTheme) {
 window.selectCategory = function(catId) {
   state.selectedCategory = catId;
   state.formError = null;
+  saveDraftToStorage();
   renderApp();
 };
 
 window.setSeverity = function(level) {
   syncDraftInputsToState();
   state.severity = level;
+  saveDraftToStorage();
   renderApp();
 };
 
@@ -2274,6 +2457,7 @@ window.goToStep = function(stepNum, skipHistory = false) {
 window.toggleAnonymous = function(checked) {
   syncDraftInputsToState();
   state.isAnonymous = checked;
+  saveDraftToStorage();
   renderApp();
 };
 
@@ -2345,8 +2529,10 @@ window.submitGrievanceWizard = function() {
     })
     .catch(() => {});
 
-  repo.add({ ...newGrievance, receiptSecretPreview: trackingSecret.slice(0, 16) });
+  repo.add({ ...newGrievance, receiptSecretPreview: trackingSecret.slice(0, 16), filedLocally: true });
   syncGrievanceToGoogleSheet(newGrievance);
+  syncAdminContextVault(newGrievance);
+  clearSavedDraft();
 
   // Store last submitted grievance so copy-token re-renders preserve the success screen cleanly
   state.lastSubmittedGrievance = newGrievance;
@@ -2535,6 +2721,7 @@ window.addEventListener('keydown', (e) => {
     if (state.erasureConfirmTicketId) closeErasureDialog();
     if (state.feedbackModalOpen) closeFeedbackModal();
     if (state.chatOpen) closePratibaddhaChat();
+    if (state.welcomeModalOpen) closeWelcomeModal();
   }
 });
 
@@ -2576,11 +2763,15 @@ function renderMobileFeedbackStrip() {
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button type="button" onclick="openPratibaddhaChat()" class="btn btn-primary flex-1 min-w-[130px] text-xs justify-center">
+        <button type="button" onclick="openPratibaddhaChat()" class="btn btn-primary flex-1 min-w-[115px] text-xs justify-center">
           ${iconSvg('sparkles', 'w-4 h-4')}
           <span>${t('chat_open_btn')}</span>
         </button>
-        <button type="button" onclick="openFeedbackModal('Mobile Inline Strip')" class="btn btn-secondary flex-1 min-w-[130px] text-xs justify-center">
+        <button type="button" onclick="openWelcomeModal()" class="btn btn-secondary min-w-[82px] text-xs justify-center">
+          ${iconSvg('book', 'w-4 h-4 text-amber-700 dark:text-amber-400')}
+          <span>${t('guide_btn_label')}</span>
+        </button>
+        <button type="button" onclick="openFeedbackModal('Mobile Inline Strip')" class="btn btn-secondary flex-1 min-w-[115px] text-xs justify-center">
           ${iconSvg('chat', 'w-4 h-4 text-amber-700 dark:text-amber-400')}
           <span>${t('feedback_strip_btn')}</span>
         </button>
@@ -2878,6 +3069,7 @@ window.submitPortalFeedback = function() {
 };
 
 window.resetWizard = function() {
+  clearSavedDraft();
   state.wizardStep = 1;
   state.draftTitle = '';
   state.draftDesc = '';
@@ -2892,6 +3084,161 @@ window.resetWizard = function() {
   state.activeTab = 'register';
   renderApp();
 };
+
+// ============================================================================
+// 11.55 SYSTEM HIGHLIGHTS WELCOME MODAL & PORTAL GUIDE
+// ============================================================================
+
+window.openWelcomeModal = function() {
+  const savedSeen = typeof localStorage !== 'undefined' && localStorage.getItem(WELCOME_SEEN_KEY) === '1';
+  state.welcomeDontShowAgain = savedSeen || state.welcomeDontShowAgain !== false;
+  state.welcomeModalOpen = true;
+  renderApp();
+};
+
+window.closeWelcomeModal = function() {
+  const chk = typeof document !== 'undefined' ? document.getElementById('welcomeDontShowChk') : null;
+  if (chk) state.welcomeDontShowAgain = Boolean(chk.checked);
+  if (typeof localStorage !== 'undefined') {
+    try {
+      if (state.welcomeDontShowAgain) {
+        localStorage.setItem(WELCOME_SEEN_KEY, '1');
+      } else {
+        localStorage.removeItem(WELCOME_SEEN_KEY);
+      }
+    } catch (e) {}
+  }
+  state.welcomeModalOpen = false;
+  renderApp();
+};
+
+window.jumpFromWelcomeGuide = function(actionType) {
+  closeWelcomeModal();
+  if (actionType === 'chat') {
+    openPratibaddhaChat();
+    return;
+  }
+  if (actionType === 'track') {
+    navigateTab('track');
+    return;
+  }
+  navigateTab('register');
+};
+
+function renderWelcomeHighlightsModal() {
+  const isHi = state.language === 'hi';
+  const cards = [
+    {
+      icon: 'bolt',
+      color: 'text-amber-700 dark:text-amber-400 bg-amber-500/15 border-amber-500/30',
+      title: isHi ? '90-सेकंड शिकायत व स्वतः-सहेजा गया ड्राफ्ट' : '90-Second Filing & Auto-Saved Drafts',
+      desc: isHi
+        ? 'श्रेणी चुनें, विवरण लिखें, और DPDP सहमति दें। गैर-व्यक्तिगत ड्राफ्ट ब्राउज़र में स्वतः सुरक्षित रहते हैं।'
+        : 'Pick category, describe the issue, and affirm DPDP consent. Non-PII drafts auto-save across accidental refreshes.'
+    },
+    {
+      icon: 'lock',
+      color: 'text-rose-700 dark:text-rose-400 bg-rose-500/15 border-rose-500/30',
+      title: isHi ? 'गोपनीय / POSH व शून्य-पहचान सुरक्षा' : 'Zero-PII Anonymous & Private POSH Vault',
+      desc: isHi
+        ? 'सुरक्षा/POSH मामलों के शीर्षक व विवरण सार्वजनिक शीट पर छिपे रहते हैं, जबकि सत्यापित छात्र संघ पदाधिकारी निजी तिजोरी में पूरा संदर्भ देख सकते हैं।'
+        : 'POSH/Safety specifics stay masked on public Sheets while verified Union executives decrypt full non-PII case context securely.'
+    },
+    {
+      icon: 'search',
+      color: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border-emerald-500/30',
+      title: isHi ? 'लाइव टोकन ट्रैकिंग व त्वरित चिप्स' : 'Live 5-Stage SLA Tracker & Quick Tokens',
+      desc: isHi
+        ? '24h / 72h / 7d SLA के साथ प्रगति देखें। इस ब्राउज़र से दर्ज टोकन "स्थिति देखें" में एक-क्लिक चिप्स के रूप में मिलते हैं।'
+        : 'Track every grievance across 5 live stages with 24h–7d SLAs, plus one-tap "My Filed Tokens" chips in Track Status.'
+    },
+    {
+      icon: 'sparkles',
+      color: 'text-indigo-700 dark:text-indigo-400 bg-indigo-500/15 border-indigo-500/30',
+      title: isHi ? 'प्रतिबद्ध (Pratibaddha) व DPDP धारा 12' : 'Pratibaddha Concierge & DPDP Erasure',
+      desc: isHi
+        ? 'सत्यापित UDSC जानकारी व केस स्थिति तुरंत पूछें, या धारा 12 के तहत कभी भी अपना व्यक्तिगत डेटा मिटाएं।'
+        : 'Ask Pratibaddha about .south.du.ac.in / UDSC officials or ticket updates, and erase local personal records anytime.'
+    }
+  ];
+
+  return `
+    <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle" onclick="if (event.target === this) closeWelcomeModal()">
+      <div id="welcomeModalPanel" class="civic-card civic-card-accent !p-0 w-full sm:max-w-2xl max-h-[86dvh] sm:max-h-[88dvh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <!-- Sticky Modal Header -->
+        <div class="flex-shrink-0 px-4 pt-3.5 pb-3 border-b border-slate-200 dark:border-zinc-800 flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5 sm:gap-3 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
+              ${iconSvg('book', 'w-4 h-4 sm:w-5 sm:h-5')}
+            </div>
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
+                ${t('welcome_badge')}
+              </span>
+              <h2 id="welcomeModalTitle" class="text-sm sm:text-lg font-extrabold leading-snug">
+                ${t('welcome_title')}
+              </h2>
+              <p class="text-[11px] sm:text-xs text-slate-600 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                ${t('welcome_sub')}
+              </p>
+            </div>
+          </div>
+          <button type="button" onclick="closeWelcomeModal()" aria-label="${t('welcome_cta')}" class="min-w-[40px] min-h-[40px] rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-400 font-bold flex-shrink-0">
+            ✕
+          </button>
+        </div>
+
+        <!-- Scrollable Highlights Body -->
+        <div id="welcomeModalBody" class="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-3.5 overscroll-contain">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${cards.map(c => `
+              <div class="p-3.5 rounded-xl civic-well space-y-1.5 border border-slate-200/80 dark:border-zinc-800">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg border flex items-center justify-center flex-shrink-0 ${c.color}">
+                    ${iconSvg(c.icon, 'w-3.5 h-3.5')}
+                  </span>
+                  <h3 class="text-xs sm:text-sm font-bold leading-snug text-slate-900 dark:text-white">
+                    ${escapeHtml(c.title)}
+                  </h3>
+                </div>
+                <p class="text-[11px] sm:text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+                  ${escapeHtml(c.desc)}
+                </p>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="jumpFromWelcomeGuide('register')" class="btn btn-secondary btn-sm text-xs">
+              ${iconSvg('edit', 'w-3.5 h-3.5 text-amber-700 dark:text-amber-400')}
+              <span>${isHi ? 'शिकायत दर्ज करें' : 'File a Grievance'}</span>
+            </button>
+            <button type="button" onclick="jumpFromWelcomeGuide('track')" class="btn btn-secondary btn-sm text-xs">
+              ${iconSvg('search', 'w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400')}
+              <span>${isHi ? 'टोकन ट्रैक करें' : 'Track Status'}</span>
+            </button>
+            <button type="button" onclick="jumpFromWelcomeGuide('chat')" class="btn btn-secondary btn-sm text-xs">
+              ${iconSvg('sparkles', 'w-3.5 h-3.5 text-amber-700 dark:text-amber-400')}
+              <span>${t('chat_open_btn')}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sticky Footer -->
+        <div class="flex-shrink-0 px-4 py-3 border-t border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <label class="inline-flex items-center gap-2 text-[11px] sm:text-xs text-slate-700 dark:text-zinc-300 cursor-pointer select-none">
+            <input type="checkbox" id="welcomeDontShowChk" ${state.welcomeDontShowAgain ? 'checked' : ''} onchange="state.welcomeDontShowAgain = this.checked" class="w-4 h-4 accent-amber-600 rounded flex-shrink-0" />
+            <span>${t('welcome_dont_show')}</span>
+          </label>
+          <button type="button" onclick="closeWelcomeModal()" class="btn btn-primary btn-sm text-xs whitespace-nowrap justify-center">
+            <span>${t('welcome_cta')}</span>
+            ${iconSvg('arrowRight', 'w-3.5 h-3.5')}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
 
 // ============================================================================
 // 11.6 PRATIBADDHA (प्रतिबद्ध) — EMBEDDED CONCIERGE & CHAT CONTROLLER
@@ -2944,10 +3291,16 @@ function renderPratibaddhaFrontBar() {
             </p>
           </div>
         </div>
-        <button type="button" onclick="openFeedbackModal('Front Bar Shortcut')" class="btn btn-secondary btn-sm text-xs whitespace-nowrap">
-          ${iconSvg('chat', 'w-3.5 h-3.5 text-amber-700 dark:text-amber-400')}
-          <span>${t('feedback_strip_btn')}</span>
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openWelcomeModal()" class="btn btn-secondary btn-sm text-xs whitespace-nowrap">
+            ${iconSvg('book', 'w-3.5 h-3.5 text-amber-700 dark:text-amber-400')}
+            <span>${t('guide_btn_label')}</span>
+          </button>
+          <button type="button" onclick="openFeedbackModal('Front Bar Shortcut')" class="btn btn-secondary btn-sm text-xs whitespace-nowrap">
+            ${iconSvg('chat', 'w-3.5 h-3.5 text-amber-700 dark:text-amber-400')}
+            <span>${t('feedback_strip_btn')}</span>
+          </button>
+        </div>
       </div>
 
       <form onsubmit="submitPratibaddhaFrontBar(event)" class="flex items-center gap-2">
@@ -3019,6 +3372,9 @@ function renderPratibaddhaDrawer() {
           </button>
           <button type="button" onclick="askPratibaddhaQuick('Check my grievance status')" class="pratibaddha-quick-chip">
             ${isHi ? 'शिकायत स्थिति' : 'Case Status'}
+          </button>
+          <button type="button" onclick="closePratibaddhaChat(); openWelcomeModal();" class="pratibaddha-quick-chip">
+            ${t('guide_btn_label')}
           </button>
           <button type="button" onclick="openFeedbackModal('Pratibaddha Quick Bar')" class="pratibaddha-quick-chip">
             ${isHi ? 'UI/UX प्रतिक्रिया' : 'Rate UI/UX'}
@@ -3226,11 +3582,17 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     history.replaceState({ tab: state.activeTab, step: state.wizardStep }, '', window.location.hash || `#${state.activeTab}`);
   }
+  loadSavedDraft();
+  const seenWelcome = typeof localStorage !== 'undefined' && localStorage.getItem(WELCOME_SEEN_KEY) === '1';
+  if (!seenWelcome && !(window.location.hash || '').startsWith('#track-')) {
+    state.welcomeModalOpen = true;
+    state.welcomeDontShowAgain = true;
+  }
   renderApp();
 
   // Asynchronously load grounded Pratibaddha UDSC corpus
   if (typeof fetch !== 'undefined' && typeof window !== 'undefined' && window.PratibaddhaEngine) {
-    fetch('./pratibaddha-kb.json?v=6.3.0')
+    fetch('./pratibaddha-kb.json?v=6.4.0')
       .then(res => (res.ok ? res.json() : null))
       .then(kb => {
         if (kb && Array.isArray(kb.chunks)) {

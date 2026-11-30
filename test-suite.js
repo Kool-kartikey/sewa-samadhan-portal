@@ -734,6 +734,56 @@ it('Pratibaddha UI Embedding: Safe HTML escaping, Hindi प्रतिबद्
 });
 
 // ----------------------------------------------------------------------------
+// TEST SUITE 10: PORTAL v6.4.0 — WELCOME HIGHLIGHTS, ZERO-PII CONTEXT VAULT, RESOLVE UNDO & ADMIN LIGHT MODE
+// ----------------------------------------------------------------------------
+console.log('\n✨ 10. PORTAL v6.4.0 USER-CENTRIC & ADMIN RELIABILITY UPGRADES');
+
+it('System Highlights Welcome Pop-Up: Respects localStorage dismissal, mobile safe dvh, and permanent Guide links', () => {
+  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  assert.ok(studentApp.includes('samadhan_highlights_seen_v64'), 'Welcome modal must key dismissal to samadhan_highlights_seen_v64');
+  assert.ok(studentApp.includes('renderWelcomeHighlightsModal') && studentApp.includes('max-h-[86dvh]'), 'Welcome modal must use mobile-safe dvh sticky layout');
+  assert.ok(studentApp.includes('openWelcomeModal()'), 'Guide button triggers must reopen Welcome Highlights anytime');
+  assert.ok(studentApp.includes('welcomeDontShowChk'), 'Welcome modal must provide opt-out checkbox for repeat visits');
+});
+
+it('Private Admin Context Vault: Stores non-PII title/description for verified Executives without leaking user identity', () => {
+  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const rulesSrc = fs.readFileSync(path.join(__dirname, 'firestore.samadhan.rules'), 'utf8');
+  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  assert.ok(studentApp.includes('syncAdminContextVault'), 'Portal submission must sync private non-PII query context to Firestore');
+  assert.ok(
+    studentApp.includes('studentName: { nullValue: null }') &&
+    studentApp.includes('studentEmail: { nullValue: null }') &&
+    studentApp.includes('studentPhone: { nullValue: null }'),
+    'Private admin context vault write must enforce zero user PII (null student identifiers)'
+  );
+  assert.ok(rulesSrc.includes('isExecutiveToken()') && rulesSrc.includes('kartikeyatiwari03@gmail.com'), 'Firestore rules must authorize verified Union executive tokens');
+  assert.ok(adminSrc.includes('fetchPrivateContextMap') && adminSrc.includes('Private Admin Context'), 'Admin cockpit must hydrate and badge private Firestore query context');
+});
+
+it('Accidental RESOLVED Guard, Undo Banner & Reopen State Machine: Protects against irreversible misclicks', () => {
+  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const gsSrc = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
+  const rulesSrc = fs.readFileSync(path.join(__dirname, 'firestore.samadhan.rules'), 'utf8');
+  assert.ok(adminSrc.includes('requestResolveConfirmation') && adminSrc.includes('confirmResolveTicket'), 'RESOLVED milestone must require explicit confirmation');
+  assert.ok(adminSrc.includes('undoLastStatusChange') && adminSrc.includes('syncCaseStatusToFirestore'), 'Admin cockpit must offer immediate Undo and Firestore sync');
+  assert.ok(adminSrc.includes("RESOLVED: ['TRIAGED', 'INVESTIGATING', 'ACTION_PROPOSED']"), 'Admin transition matrix must permit reopening RESOLVED cases');
+  assert.ok(gsSrc.includes('"RESOLVED": ["TRIAGED", "INVESTIGATING", "ACTION_PROPOSED"]'), 'Google Apps Script VALID_TRANSITIONS must permit reopening RESOLVED');
+  assert.ok(rulesSrc.includes("!(resource.data.status == 'RESOLVED' && request.resource.data.status == 'SUBMITTED')"), 'Firestore rules must allow executive reopen while still blocking RESOLVED -> SUBMITTED');
+});
+
+it('Admin Light Mode & Student Draft/Token UX: Dual-theme cockpit parity, non-PII auto-save draft, and My Filed Tokens chips', () => {
+  const adminHtml = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8');
+  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  assert.ok(adminHtml.includes('samadhan_admin_theme'), 'admin.html must apply persisted Admin Light/Dark preference pre-paint');
+  assert.ok(adminSrc.includes('setAdminTheme') && cssSrc.includes('[data-theme="light"] #adminRoot'), 'Admin cockpit & CSS must support Light Mode overrides');
+  assert.ok(studentApp.includes('samadhan_grievance_draft_v1') && studentApp.includes('clearSavedDraftHandler'), 'Wizard Step 2 must persist and clear non-PII drafts cleanly');
+  assert.ok(studentApp.includes('filedLocally') && studentApp.includes('My Filed Tokens'), 'Status Tracker must surface browser-local filed token quick-chips');
+});
+
+// ----------------------------------------------------------------------------
 // FINAL SUMMARY
 // ----------------------------------------------------------------------------
 (async () => {
