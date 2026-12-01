@@ -504,7 +504,7 @@ function sanitizeSpreadsheetCell(val) {
 }
 
 const DEFAULT_GOOGLE_SHEET_VIEW_URL = "https://docs.google.com/spreadsheets/d/1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM/preview";
-const DEFAULT_GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzhLJz6scXCQSSDGzx6zBY2O530zfZboxzX1kVxXLBFbbSQxI1MeMWtiYZg6qn8LSNv/exec";
+const DEFAULT_GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyxp-qFbX3cQO1mZDV2FfboqIC69T2Mks_83gsOZw-6d_EJWPQ5fuadqkNaEOzTw-NP/exec";
 
 function getGoogleSheetViewUrl() {
   return localStorage.getItem('samadhan_google_sheet_view_url') || DEFAULT_GOOGLE_SHEET_VIEW_URL;
@@ -515,7 +515,8 @@ function getGoogleSheetWebhookUrl() {
   if (
     !saved ||
     saved.includes('AKfycbwwOdeufbJ6PsU476UdD0gDOwgeShd3ihRSSNXmjgmVBdAUvaSjs8J4pKyKCF5Uej1A') ||
-    saved.includes('AKfycbxzcoFR_qL_20OKO4G408nlmEVsgnTRFZhQqr1shBXxqPlIoO3EbUoAEEa2e9TRX5Fr')
+    saved.includes('AKfycbxzcoFR_qL_20OKO4G408nlmEVsgnTRFZhQqr1shBXxqPlIoO3EbUoAEEa2e9TRX5Fr') ||
+    saved.includes('AKfycbzhLJz6scXCQSSDGzx6zBY2O530zfZboxzX1kVxXLBFbbSQxI1MeMWtiYZg6qn8LSNv')
   ) {
     return DEFAULT_GOOGLE_SHEET_WEBHOOK_URL;
   }
