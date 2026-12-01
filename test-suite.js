@@ -783,6 +783,17 @@ it('Admin Light Mode & Student Draft/Token UX: Dual-theme cockpit parity, non-PI
   assert.ok(studentApp.includes('filedLocally') && studentApp.includes('My Filed Tokens'), 'Status Tracker must surface browser-local filed token quick-chips');
 });
 
+it('Admin Inline Status Update, Google Auth Hydration & View-Only Sheet Reflection: Eliminates modal friction and CSV read-lag', () => {
+  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const gsSrc = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
+  assert.ok(adminSrc.includes('gviz/tq?tqx=out:csv&headers=1') && studentApp.includes('gviz/tq?tqx=out:csv&headers=1'), 'CSV sync URL must specify &headers=1 so early rows are never swallowed into the header');
+  assert.ok(adminSrc.includes('onAuthStateChanged') && adminSrc.includes('reconnectGoogleForLiveSync'), 'Admin cockpit must hydrate Firebase Auth state across reloads and support one-click Google reconnect');
+  assert.ok(adminSrc.includes('renderInlineStatusDropdown') && adminSrc.includes('handleInlineStatusChange'), 'Grievance table and cards must provide inline quick-status dropdown updates');
+  assert.ok(adminSrc.includes('renderSyncBannerBar(true)') && adminSrc.includes('inspectionModalScroll'), 'Inspection modal must display sync status/Undo feedback in-modal and preserve scroll position');
+  assert.ok(gsSrc.includes('SpreadsheetApp.flush()') && gsSrc.includes('"SUBMITTED": ["TRIAGED", "INVESTIGATING", "ACTION_PROPOSED", "RESOLVED", "WITHDRAWN_BY_STUDENT"]'), 'Apps Script must flush writes immediately and permit direct SUBMITTED transitions');
+});
+
 // ----------------------------------------------------------------------------
 // FINAL SUMMARY
 // ----------------------------------------------------------------------------

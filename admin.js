@@ -93,7 +93,7 @@ const LIFECYCLE_STAGES = [
 ];
 
 const VALID_TRANSITIONS = {
-  SUBMITTED: ['TRIAGED', 'INVESTIGATING', 'WITHDRAWN_BY_STUDENT'],
+  SUBMITTED: ['TRIAGED', 'INVESTIGATING', 'ACTION_PROPOSED', 'RESOLVED', 'WITHDRAWN_BY_STUDENT'],
   TRIAGED: ['INVESTIGATING', 'ACTION_PROPOSED', 'RESOLVED', 'WITHDRAWN_BY_STUDENT'],
   INVESTIGATING: ['ACTION_PROPOSED', 'RESOLVED', 'WITHDRAWN_BY_STUDENT'],
   ACTION_PROPOSED: ['RESOLVED', 'INVESTIGATING', 'WITHDRAWN_BY_STUDENT'],
@@ -162,7 +162,7 @@ function getGoogleSheetCsvUrl() {
   const viewUrl = getGoogleSheetViewUrl();
   const match = viewUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
   const sheetId = match ? match[1] : "1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM";
-  return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+  return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1`;
 }
 
 /**
@@ -692,13 +692,50 @@ class AdminRepository {
   // --- Authenticated Live Google Sheet Update Dispatch ---
   async getVerifiedFirebaseIdToken() {
     const auth = getFirebaseAuth();
-    if (!auth || !auth.currentUser) return null;
+    if (!auth) return null;
     try {
+      if (!auth.currentUser && typeof auth.authStateReady === 'function') {
+        await auth.authStateReady();
+      } else if (!auth.currentUser && typeof auth.onAuthStateChanged === 'function') {
+        await new Promise((resolve) => {
+          let settled = false;
+          const timer = setTimeout(() => { if (!settled) { settled = true; resolve(); } }, 600);
+          const unsub = auth.onAuthStateChanged(() => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              try { unsub(); } catch (_) {}
+              resolve();
+            }
+          });
+        });
+      }
+      if (!auth.currentUser) return null;
       return await auth.currentUser.getIdToken();
     } catch (e) {
       console.warn('Could not fetch Firebase ID Token:', e);
       return null;
     }
+  }
+
+  async dispatchSheetWebhookPost(payloadData, idToken) {
+    const webhookUrl = getGoogleSheetWebhookUrl();
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        ...payloadData,
+        idToken
+      })
+    });
+    const result = await response.json().catch(() => null);
+    if (result && result.status === 'success') {
+      return { synced: true, message: result.message, updatedStatus: result.updatedStatus };
+    }
+    if (result && result.status === 'error') {
+      return { synced: false, reason: 'backend_rejected', message: result.message };
+    }
+    return { synced: response.ok, reason: response.ok ? 'ok' : 'http_error' };
   }
 
   async syncCaseUpdateToGoogleSheet(payloadData) {
@@ -711,22 +748,28 @@ class AdminRepository {
       return { synced: false, reason: 'no_firebase_token' };
     }
     try {
-      const response = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
+      const firstTry = await this.dispatchSheetWebhookPost(payloadData, idToken);
+      if (firstTry.synced) return firstTry;
+
+      // Compatibility bridge: if deployed Apps Script enforces 2-hop SUBMITTED transitions, step through TRIAGED automatically
+      if (
+        payloadData.action === 'updateStatus' &&
+        firstTry.reason === 'backend_rejected' &&
+        typeof firstTry.message === 'string' &&
+        firstTry.message.includes('Invalid lifecycle transition from SUBMITTED') &&
+        payloadData.status &&
+        payloadData.status !== 'TRIAGED'
+      ) {
+        const bridgeStep = await this.dispatchSheetWebhookPost({
           ...payloadData,
-          idToken
-        })
-      });
-      const result = await response.json().catch(() => null);
-      if (result && result.status === 'success') {
-        return { synced: true, message: result.message };
+          status: 'TRIAGED',
+          note: ''
+        }, idToken);
+        if (bridgeStep.synced) {
+          return await this.dispatchSheetWebhookPost(payloadData, idToken);
+        }
       }
-      if (result && result.status === 'error') {
-        return { synced: false, reason: 'backend_rejected', message: result.message };
-      }
-      return { synced: response.ok, reason: response.ok ? 'ok' : 'http_error' };
+      return firstTry;
     } catch (err) {
       console.warn('Google Sheet update dispatch error:', err);
       return { synced: false, reason: 'network_error', message: err.message };
@@ -867,9 +910,11 @@ class AdminRepository {
 
         const existing = localMap.get(remote.trackToken.toUpperCase()) || (remote.ticketId && localMap.get(remote.ticketId.toUpperCase()));
         if (existing) {
-          const keepLocalStatus = Boolean(existing.pendingSheetSync && existing.status !== remote.status);
+          const withinSyncLagWindow = Boolean(existing.localModifiedAt && (Date.now() - existing.localModifiedAt < 90000));
+          const keepLocalStatus = Boolean((existing.pendingSheetSync || withinSyncLagWindow) && existing.status !== remote.status);
           const finalStatus = keepLocalStatus ? existing.status : (remote.status || existing.status);
           const pendingStill = Boolean(existing.pendingSheetSync && remote.status !== existing.status);
+          const clearedModAt = (!pendingStill && remote.status === existing.status) ? undefined : existing.localModifiedAt;
           const finalTimeline = (existing.timeline && existing.timeline.length > (remote.timeline ? remote.timeline.length : 1))
             ? existing.timeline
             : (remote.timeline || existing.timeline);
@@ -885,6 +930,7 @@ class AdminRepository {
             privateContextSynced: Boolean(priv?.privateContextSynced || existing.privateContextSynced),
             status: finalStatus,
             pendingSheetSync: pendingStill,
+            localModifiedAt: clearedModAt,
             timeline: finalTimeline
           });
           localMap.delete(remote.trackToken.toUpperCase());
@@ -991,6 +1037,67 @@ function renderAdminThemeToggle() {
   `;
 }
 
+function renderSyncBannerBar(inModal = false) {
+  if (!adminState.syncBanner) return '';
+  const b = adminState.syncBanner;
+  const colorCls = b.type === 'success'
+    ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
+    : (b.type === 'warning'
+      ? 'bg-amber-950/70 border-amber-500/40 text-amber-200'
+      : 'bg-zinc-900 border-white/10 text-zinc-200');
+  const prevLabel = adminState.lastStatusChange
+    ? (LIFECYCLE_STAGES.find(s => s.key === adminState.lastStatusChange.prevStatus)?.label || adminState.lastStatusChange.prevStatus)
+    : '';
+  return `
+    <div role="status" aria-live="polite" class="${inModal ? 'p-3' : 'p-3.5'} rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2.5 ${colorCls}">
+      <span class="flex-1 min-w-[180px] font-medium leading-snug">${escapeHtml(b.message)}</span>
+      <div class="flex items-center gap-2 flex-wrap">
+        ${b.needsGoogleReconnect ? `
+          <button type="button" onclick="reconnectGoogleForLiveSync()" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-sm">
+            🔐 Connect Google &amp; Sync
+          </button>
+        ` : ''}
+        ${b.type === 'success' ? `
+          <a href="${getGoogleSheetViewUrl()}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 font-bold text-xs inline-flex items-center gap-1 transition">
+            📊 View Sheet ↗
+          </a>
+        ` : ''}
+        ${b.canUndo && adminState.lastStatusChange ? `
+          <button type="button" onclick="undoLastStatusChange()" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition shadow-sm">
+            ↶ Undo (${escapeHtml(prevLabel)})
+          </button>
+        ` : ''}
+        <button type="button" onclick="dismissSyncBanner()" aria-label="Dismiss notification" class="min-w-[30px] min-h-[30px] font-bold px-2 py-0.5 rounded-lg hover:bg-white/10">✕</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderInlineStatusDropdown(g) {
+  const isLocked = g.status === 'WITHDRAWN_BY_STUDENT';
+  const allowedNext = VALID_TRANSITIONS[g.status] || [];
+  const options = LIFECYCLE_STAGES.filter(s => s.key === g.status || allowedNext.includes(s.key));
+  return `
+    <div class="flex flex-col gap-1.5">
+      <select
+        aria-label="Update status for ${escapeHtml(g.trackToken)}"
+        ${isLocked ? 'disabled title="Permanently locked under DPDP Section 12"' : ''}
+        onchange="handleInlineStatusChange('${escapeHtml(g.ticketId)}', this.value, this)"
+        class="form-select text-[11px] font-bold py-1.5 px-2.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:border-amber-400 min-w-[155px] ${isLocked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}"
+      >
+        ${options.map(s => `
+          <option value="${escapeHtml(s.key)}" ${g.status === s.key ? 'selected' : ''}>${escapeHtml(s.label)}</option>
+        `).join('')}
+      </select>
+      ${g.pendingSheetSync ? `
+        <button type="button" onclick="retryTicketSheetSync('${escapeHtml(g.ticketId)}')" class="text-[10px] font-bold text-amber-300 hover:text-amber-200 underline text-left">
+          ⚡ Pending Sheet Sync — Retry
+        </button>
+      ` : ''}
+    </div>
+  `;
+}
+
 // ============================================================================
 // 6. MAIN RENDER ROUTER
 // ============================================================================
@@ -998,6 +1105,12 @@ function renderAdminThemeToggle() {
 function renderAdminApp() {
   const root = document.getElementById('adminRoot');
   if (!root) return;
+
+  // Preserve inspection modal scroll position & draft note input across live re-renders
+  const prevModalEl = document.getElementById('inspectionModalScroll');
+  const prevModalScroll = prevModalEl ? prevModalEl.scrollTop : null;
+  const prevNoteInput = document.getElementById('actionNoteInput');
+  const prevNoteDraft = prevNoteInput ? prevNoteInput.value : null;
 
   const session = adminRepo.getSession();
 
@@ -1009,6 +1122,15 @@ function renderAdminApp() {
 
   // Otherwise, render full Union Executive Cockpit
   renderAdminCockpit(root, session);
+
+  const nextModalEl = document.getElementById('inspectionModalScroll');
+  if (nextModalEl && prevModalScroll !== null) {
+    nextModalEl.scrollTop = prevModalScroll;
+  }
+  const nextNoteInput = document.getElementById('actionNoteInput');
+  if (nextNoteInput && prevNoteDraft) {
+    nextNoteInput.value = prevNoteDraft;
+  }
 }
 
 // ============================================================================
@@ -1399,28 +1521,22 @@ function renderAdminCockpit(root, session) {
         </div>
 
         <div class="flex items-center gap-2 text-xs font-semibold text-zinc-300 flex-wrap">
-          <span class="px-3 py-1 rounded-full ${hasLiveFirebaseUser ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border border-amber-500/30 text-amber-300'}" title="${hasLiveFirebaseUser ? 'Verified Google session active — status changes sync directly to Public Sheet' : 'Local passkey session active — re-sign via Google to push live sheet status updates'}">
-            ${hasLiveFirebaseUser ? '✓ Live Sheet Sync Ready' : '⚡ Local Session (Sign in with Google for Live Updates)'}
-          </span>
+          ${hasLiveFirebaseUser ? `
+            <span class="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300" title="Verified Google session active — status changes sync directly to Public Sheet">
+              ✓ Live Sheet Sync Ready
+            </span>
+          ` : `
+            <button type="button" onclick="reconnectGoogleForLiveSync()" class="px-3 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition cursor-pointer" title="Local passkey session active — click to connect Google Identity and push updates live to Sheet">
+              🔐 Local Session — Connect Google for Sheet Sync
+            </button>
+          `}
           <span class="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
             ✓ DPDP Act 2023 Compliant
           </span>
         </div>
       </div>
 
-      ${adminState.syncBanner ? `
-        <div role="status" aria-live="polite" class="p-3.5 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-3 ${adminState.syncBanner.type === 'success' ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200' : (adminState.syncBanner.type === 'warning' ? 'bg-amber-950/70 border-amber-500/40 text-amber-200' : 'bg-zinc-900 border-white/10 text-zinc-200')}">
-          <span class="flex-1 min-w-[200px]">${escapeHtml(adminState.syncBanner.message)}</span>
-          <div class="flex items-center gap-2">
-            ${adminState.syncBanner.canUndo && adminState.lastStatusChange ? `
-              <button type="button" onclick="undoLastStatusChange()" class="px-3 py-1.5 min-h-[34px] rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition shadow-sm">
-                ↶ Undo (${escapeHtml(LIFECYCLE_STAGES.find(s => s.key === adminState.lastStatusChange.prevStatus)?.label || adminState.lastStatusChange.prevStatus)})
-              </button>
-            ` : ''}
-            <button type="button" onclick="dismissSyncBanner()" aria-label="Dismiss notification" class="min-w-[32px] min-h-[32px] font-bold px-2 py-0.5 rounded-lg hover:bg-white/10">✕</button>
-          </div>
-        </div>
-      ` : ''}
+      ${renderSyncBannerBar(false)}
 
       ${!adminState.guideDismissed ? `
         <!-- Quick Executive Workflow Guide -->
@@ -1677,9 +1793,7 @@ function renderAdminCockpit(root, session) {
                     </span>
                   </td>
                   <td class="py-3.5 px-4 whitespace-nowrap">
-                    <span class="badge badge-${(LIFECYCLE_STAGES.find(s => s.key === g.status)?.color) || 'submitted'} text-[10px] font-black">
-                      ${escapeHtml(LIFECYCLE_STAGES.find(s => s.key === g.status)?.label || g.status)}
-                    </span>
+                    ${renderInlineStatusDropdown(g)}
                   </td>
                   <td class="py-3.5 px-4 text-right whitespace-nowrap">
                     <button onclick="inspectTicket('${escapeHtml(g.ticketId)}')" class="px-3 py-1.5 text-xs font-black rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/40 transition">
@@ -1704,7 +1818,7 @@ function renderAdminCockpit(root, session) {
         <div class="block md:hidden divide-y divide-slate-800">
           ${filtered.length > 0 ? filtered.map(g => `
             <div class="p-4 space-y-2.5 hover:bg-slate-800/40 transition">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="font-mono font-black text-amber-400 text-xs">${escapeHtml(g.trackToken)}</span>
                 <span class="badge badge-${(LIFECYCLE_STAGES.find(s => s.key === g.status)?.color) || 'submitted'} text-[10px] font-black">
                   ${escapeHtml(LIFECYCLE_STAGES.find(s => s.key === g.status)?.label || g.status)}
@@ -1714,6 +1828,9 @@ function renderAdminCockpit(root, session) {
               <p class="text-xs text-slate-300">
                 <strong>Dept:</strong> ${escapeHtml(g.department)}
               </p>
+              <div class="pt-1">
+                ${renderInlineStatusDropdown(g)}
+              </div>
               <div class="flex items-center justify-between text-xs pt-1">
                 <div>
                   ${g.isAnonymous ? `
@@ -1762,7 +1879,7 @@ function renderTicketInspectionModal(ticketId) {
 
   return `
     <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Inspect Grievance Case" onclick="if (event.target === this) closeInspectionModal()">
-      <div class="bg-zinc-900 border border-white/15 rounded-2xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl text-left">
+      <div id="inspectionModalScroll" class="bg-zinc-900 border border-white/15 rounded-2xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl text-left">
         
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
@@ -1859,14 +1976,22 @@ function renderTicketInspectionModal(ticketId) {
 
         <!-- Milestone Status Advance Form -->
         <div class="p-4 bg-slate-950 border-2 border-slate-800 rounded-xl space-y-3">
-          <div>
-            <label class="form-label text-amber-400 font-black text-xs uppercase tracking-wider mb-0.5 block">
-              Update Grievance Status
-            </label>
-            <p class="text-[11px] text-slate-400">
-              Select the next valid stage. Updates publish live to the Public Transparency Sheet and Student Tracker.
-            </p>
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <div>
+              <label class="form-label text-amber-400 font-black text-xs uppercase tracking-wider mb-0.5 block">
+                Update Grievance Status
+              </label>
+              <p class="text-[11px] text-slate-400">
+                Select the next valid stage. Updates publish live to the Public Transparency Sheet and Student Tracker.
+              </p>
+            </div>
+            ${g.pendingSheetSync ? `
+              <button type="button" onclick="retryTicketSheetSync('${escapeHtml(g.ticketId)}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-bold">
+                ⚡ Retry Sheet Sync
+              </button>
+            ` : ''}
           </div>
+          ${renderSyncBannerBar(true)}
           ${g.status === 'RESOLVED' ? `
             <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 flex items-center justify-between gap-2 flex-wrap">
               <span>✓ This case is marked <strong>Resolved &amp; Closed</strong>. Mistakenly closed? Select <strong>Under Union Review</strong>, <strong>Action in Progress</strong>, or <strong>Resolution Proposed</strong> below to reopen with an audit note.</span>
@@ -2613,7 +2738,8 @@ async function applyMilestoneTransition(ticketId, newStage, options = {}) {
     } else if (syncRes.reason === 'no_firebase_token') {
       adminState.syncBanner = {
         type: 'warning',
-        message: `Saved locally for ${updated.trackToken}. To publish updates globally, sign in using Google Identity.`,
+        needsGoogleReconnect: true,
+        message: `Saved locally for ${updated.trackToken}, NOT on Google Sheet yet — click "Connect Google & Sync" to publish live.`,
         canUndo: Boolean(adminState.lastStatusChange && !options.isUndo)
       };
     } else {
@@ -2626,6 +2752,73 @@ async function applyMilestoneTransition(ticketId, newStage, options = {}) {
     renderAdminApp();
   }
 }
+
+window.handleInlineStatusChange = async function(ticketId, newStage, selectEl) {
+  const existing = adminRepo.getAll().find(item => item.ticketId === ticketId || item.trackToken === ticketId);
+  if (!existing || !newStage || newStage === existing.status) return;
+  if (newStage === 'RESOLVED') {
+    if (selectEl) selectEl.value = existing.status;
+    adminState.selectedTicket = existing.ticketId;
+    adminState.pendingConfirmResolve = existing.ticketId;
+    renderAdminApp();
+    return;
+  }
+  await applyMilestoneTransition(ticketId, newStage, { isUndo: false });
+};
+
+window.retryTicketSheetSync = async function(ticketId) {
+  const g = adminRepo.getAll().find(item => item.ticketId === ticketId || item.trackToken === ticketId);
+  const session = adminRepo.getSession();
+  if (!g || !session) return;
+  const profile = adminRepo.getExecutiveProfile(session.email);
+  const lastNote = (g.timeline && g.timeline.length) ? g.timeline[g.timeline.length - 1].note : '';
+
+  adminState.syncBanner = { type: 'info', message: `Retrying live Google Sheet sync for ${g.trackToken}...` };
+  renderAdminApp();
+
+  const [syncRes] = await Promise.all([
+    adminRepo.syncCaseUpdateToGoogleSheet({
+      action: 'updateStatus',
+      trackToken: g.trackToken,
+      status: g.status,
+      note: lastNote || `Status synced to ${g.status} by ${profile.name}.`,
+      actorName: profile.name,
+      actorEmail: session.email
+    }),
+    adminRepo.syncCaseStatusToFirestore(g.trackToken, g.status)
+  ]);
+
+  if (syncRes.synced) {
+    adminRepo.update(g.ticketId, item => ({ ...item, pendingSheetSync: false }));
+    adminState.syncBanner = { type: 'success', message: `✓ ${g.trackToken} synced live to Google Sheet.` };
+  } else if (syncRes.reason === 'no_firebase_token') {
+    adminState.syncBanner = {
+      type: 'warning',
+      needsGoogleReconnect: true,
+      message: `Cannot push ${g.trackToken} to Google Sheet yet — click "Connect Google & Sync" to verify your Google session.`
+    };
+  } else {
+    adminState.syncBanner = {
+      type: 'warning',
+      message: `Sheet retry failed for ${g.trackToken}: ${syncRes.message || syncRes.reason || 'network/webhook error'}.`
+    };
+  }
+  renderAdminApp();
+};
+
+window.reconnectGoogleForLiveSync = async function() {
+  const prevSelected = adminState.selectedTicket;
+  await window.handleGoogleSignIn();
+  adminState.selectedTicket = prevSelected;
+  const auth = getFirebaseAuth();
+  if (auth && auth.currentUser) {
+    const pendingItems = adminRepo.getAll().filter(item => item.pendingSheetSync);
+    for (const item of pendingItems) {
+      await window.retryTicketSheetSync(item.ticketId);
+    }
+  }
+  renderAdminApp();
+};
 
 window.updateTicketMilestone = async function(ticketId, newStage) {
   await applyMilestoneTransition(ticketId, newStage, { isUndo: false });
@@ -2689,6 +2882,12 @@ window.addTicketActionNote = async function(eventOrId, maybeTicketId) {
       adminState.syncBanner = {
         type: 'success',
         message: `✓ Action note for ${updated.trackToken} saved and synced live to the Google Sheet.`
+      };
+    } else if (syncRes.reason === 'no_firebase_token') {
+      adminState.syncBanner = {
+        type: 'warning',
+        needsGoogleReconnect: true,
+        message: `Note saved locally for ${updated.trackToken}, NOT on Google Sheet yet — click "Connect Google & Sync" to publish live.`
       };
     } else {
       adminState.syncBanner = {
@@ -2915,14 +3114,35 @@ window.exportGrievancesCSV = function() {
 window.addEventListener('DOMContentLoaded', () => {
   renderAdminApp();
 
-  // Asynchronously sync from Google Sheet on load
-  adminRepo.syncFromGoogleSheet().then(() => {
-    renderAdminApp();
-  });
+  // Hydrate Firebase Auth state cleanly across reloads so live Sheet & Vault tokens work reliably
+  const auth = getFirebaseAuth();
+  if (auth && typeof auth.onAuthStateChanged === 'function') {
+    auth.onAuthStateChanged((user) => {
+      const session = adminRepo.getSession();
+      if (user && user.emailVerified && adminRepo.isEmailWhitelisted(user.email)) {
+        if (!session || session.email === user.email.trim().toLowerCase()) {
+          if (!session || session.provider !== 'google.com') {
+            adminRepo.setSession(user.email, {
+              provider: 'google.com',
+              displayName: user.displayName || 'Union Executive',
+              photoURL: user.photoURL
+            });
+          }
+        }
+      }
+      adminRepo.syncFromGoogleSheet().then(() => renderAdminApp());
+    });
+  } else {
+    adminRepo.syncFromGoogleSheet().then(() => {
+      renderAdminApp();
+    });
+  }
 
-  // Continuous background polling every 30 seconds for real-time union desk updates
+  // Continuous background polling every 30 seconds (paused while actively typing or confirming status)
   if (!window._adminSyncInterval) {
     window._adminSyncInterval = setInterval(() => {
+      const activeId = typeof document !== 'undefined' && document.activeElement ? document.activeElement.id : '';
+      if (activeId === 'actionNoteInput' || adminState.pendingConfirmResolve) return;
       adminRepo.syncFromGoogleSheet().then(() => {
         renderAdminApp();
       });

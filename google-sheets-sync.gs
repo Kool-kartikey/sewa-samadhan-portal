@@ -49,7 +49,7 @@ var VALID_CATEGORIES = [
 var VALID_SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 
 var VALID_TRANSITIONS = {
-  "SUBMITTED": ["TRIAGED", "INVESTIGATING", "WITHDRAWN_BY_STUDENT"],
+  "SUBMITTED": ["TRIAGED", "INVESTIGATING", "ACTION_PROPOSED", "RESOLVED", "WITHDRAWN_BY_STUDENT"],
   "TRIAGED": ["INVESTIGATING", "ACTION_PROPOSED", "RESOLVED", "WITHDRAWN_BY_STUDENT"],
   "INVESTIGATING": ["ACTION_PROPOSED", "RESOLVED", "WITHDRAWN_BY_STUDENT"],
   "ACTION_PROPOSED": ["RESOLVED", "INVESTIGATING", "WITHDRAWN_BY_STUDENT"],
@@ -546,8 +546,9 @@ function doPost(e) {
         })).setMimeType(ContentService.MimeType.JSON);
       }
 
+      var resolvedUpdatedStatus = String(sheet.getRange(targetRow, 8).getValue() || "SUBMITTED").trim().toUpperCase();
       if (data.action === "updateStatus" && data.status) {
-        var currentStatus = String(sheet.getRange(targetRow, 8).getValue() || "SUBMITTED").trim().toUpperCase();
+        var currentStatus = resolvedUpdatedStatus;
         var nextStatus = String(data.status).trim().toUpperCase();
         if (VALID_LIFECYCLE_STAGES.indexOf(nextStatus) === -1) {
           return ContentService.createTextOutput(JSON.stringify({
@@ -563,6 +564,7 @@ function doPost(e) {
           })).setMimeType(ContentService.MimeType.JSON);
         }
         sheet.getRange(targetRow, 8).setValue(nextStatus);
+        resolvedUpdatedStatus = nextStatus;
       }
 
       if (data.note) {
@@ -578,9 +580,14 @@ function doPost(e) {
         }
       }
 
+      SpreadsheetApp.flush();
+
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",
-        message: "Record " + updateToken + " updated on Public Transparency Ledger by " + adminUser.email + "."
+        trackToken: updateToken,
+        updatedStatus: resolvedUpdatedStatus,
+        rowNumber: targetRow,
+        message: "Record " + updateToken + " updated to " + resolvedUpdatedStatus + " on Public Transparency Ledger by " + adminUser.email + "."
       })).setMimeType(ContentService.MimeType.JSON);
     }
     

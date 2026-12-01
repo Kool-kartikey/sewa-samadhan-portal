@@ -526,7 +526,7 @@ function getGoogleSheetCsvUrl() {
   const viewUrl = getGoogleSheetViewUrl();
   const match = viewUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
   const sheetId = match ? match[1] : "1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM";
-  return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+  return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1`;
 }
 
 /**
