@@ -1159,8 +1159,8 @@ function renderAdminSignIn(root) {
               </span>
             </span>
             <p class="text-[10px] sm:text-[11px] text-zinc-400 truncate whitespace-nowrap">
-              <span class="sm:hidden">Project S.E.W.A. • UDSC</span>
-              <span class="hidden sm:inline">A Project S.E.W.A. Initiative • UDSC Students' Union</span>
+              <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="sm:hidden underline decoration-dotted hover:text-amber-300 transition">Project S.E.W.A. • UDSC</a>
+              <span class="hidden sm:inline"><a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-amber-300 transition">A Project S.E.W.A. Initiative</a> • UDSC Students' Union</span>
             </p>
           </div>
         </div>
@@ -1431,8 +1431,8 @@ function renderAdminCockpit(root, session) {
               </span>
             </div>
             <p class="text-[10px] sm:text-[11px] text-zinc-400 truncate whitespace-nowrap">
-              <span class="sm:hidden">Project S.E.W.A. • UDSC</span>
-              <span class="hidden sm:inline">A Project S.E.W.A. Initiative • UDSC Students' Union</span>
+              <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="sm:hidden underline decoration-dotted hover:text-amber-300 transition">Project S.E.W.A. • UDSC</a>
+              <span class="hidden sm:inline"><a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-amber-300 transition">A Project S.E.W.A. Initiative</a> • UDSC Students' Union</span>
             </p>
           </div>
         </div>

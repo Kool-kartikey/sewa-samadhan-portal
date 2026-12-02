@@ -1486,7 +1486,7 @@ function renderApp() {
               <span>${t('feedback_fab_label')}</span>
             </button>
             <span class="text-zinc-700">•</span>
-            <span class="text-amber-400 font-semibold">A Project S.E.W.A. Initiative</span>
+            <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300 font-semibold underline decoration-dotted underline-offset-4 transition" title="View Project S.E.W.A. Architecture &amp; Portfolio">A Project S.E.W.A. Initiative</a>
             <span class="text-zinc-700">•</span>
             <span class="text-emerald-400 font-semibold">DPDP Act 2023 Compliant</span>
             <span class="text-zinc-700">•</span>
