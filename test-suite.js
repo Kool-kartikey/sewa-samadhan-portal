@@ -794,6 +794,18 @@ it('Admin Inline Status Update, Google Auth Hydration & View-Only Sheet Reflecti
   assert.ok(gsSrc.includes('SpreadsheetApp.flush()') && gsSrc.includes('"SUBMITTED": ["TRIAGED", "INVESTIGATING", "ACTION_PROPOSED", "RESOLVED", "WITHDRAWN_BY_STUDENT"]'), 'Apps Script must flush writes immediately and permit direct SUBMITTED transitions');
 });
 
+it('Botanical Green Theme & Gen-Z Traffic-Light Submission Signal: Unified emerald/teal design system + Red->Yellow->Green HUD', () => {
+  const cssSrc = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  assert.ok(cssSrc.includes('--civic-primary: #047857') && cssSrc.includes('--civic-teal: #0f766e'), 'CSS must define WCAG-accessible Forest Emerald & Botanical Teal brand tokens');
+  assert.ok(cssSrc.includes('.tl-lens-red.lit') && cssSrc.includes('.tl-lens-yellow.lit') && cssSrc.includes('.tl-lens-green.lit'), 'CSS must style active Red, Yellow, and Green traffic-light dispatch lenses');
+  assert.ok(cssSrc.includes('prefers-reduced-motion: reduce') && cssSrc.includes('.tl-burst-particle'), 'Traffic-light kinetic animations must use GPU transforms and honor prefers-reduced-motion');
+  assert.ok(studentApp.includes('updateTrafficLightOverlay') && studentApp.includes('skipSubmissionSignalOverlay'), 'Wizard submit must drive Red -> Yellow -> Green dispatch HUD with instant Skip');
+  assert.ok(studentApp.includes('tl-step-node tl-red') && studentApp.includes('tl-step-node tl-yellow') && studentApp.includes('tl-step-node tl-green'), '3-step intake wizard gantry must map Category -> Details -> Consent to Red -> Yellow -> Green');
+  assert.ok(adminSrc.includes('#059669') && adminSrc.includes('from-emerald-600 to-teal-700'), 'Admin Cockpit and Trust Cube branding must align with the green/teal design system');
+});
+
 // ----------------------------------------------------------------------------
 // FINAL SUMMARY
 // ----------------------------------------------------------------------------

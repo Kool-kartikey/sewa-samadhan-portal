@@ -3,7 +3,7 @@
 
 > **Full Form:** **S.A.M.A.D.H.A.N** — *Student Advocacy, Monitoring, Analytics and Digital Heeding of All Needs*  
 > **Root Initiative:** **A Project S.E.W.A. Initiative** (*Systematically Eliminating Worrisome Anomalies*)  
-> **Portal Release:** `v6.4.0`  
+> **Portal Release:** `v6.5.0`  
 > **Statutory Framework:** Digital Personal Data Protection (DPDP) Act, 2023 (India) & UGC (Grievance Redressal of Students) Regulations, 2023  
 > **Quality Standard:** ISO 10002:2018 (Complaints Handling in Organizations)
 
