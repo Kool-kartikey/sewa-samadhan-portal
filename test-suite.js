@@ -806,6 +806,30 @@ it('Botanical Green Theme & Gen-Z Traffic-Light Submission Signal: Unified emera
   assert.ok(adminSrc.includes('#059669') && adminSrc.includes('from-emerald-600 to-teal-700'), 'Admin Cockpit and Trust Cube branding must align with the green/teal design system');
 });
 
+it('Executive Sign-In Welcome Animation (v6.6.0): 20-language non-repeating deck, Web Speech aloud, role styling & replay', () => {
+  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const adminHtml = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8');
+  // 1. Deck integrity: 20 unique greeting IDs
+  const deckMatch = adminSrc.match(/const EXECUTIVE_GREETINGS = Object\.freeze\(\[([\s\S]*?)\]\);/);
+  assert.ok(deckMatch, 'admin.js must define EXECUTIVE_GREETINGS deck');
+  const ids = [...deckMatch[1].matchAll(/id:\s*'([a-z]+)'/g)].map(m => m[1]);
+  assert.strictEqual(ids.length, 20, 'Executive greeting deck must contain 20 languages');
+  assert.strictEqual(new Set(ids).size, 20, 'All 20 greeting language IDs must be unique');
+  // 2. Non-repeating cycle bag persistence & Web Speech synthesis
+  assert.ok(adminSrc.includes('samadhan_exec_greeting_deck_v1') && adminSrc.includes('samadhan_exec_greeting_last_v1'), 'Must persist non-repeating greeting shuffle deck across sign-ins');
+  assert.ok(adminSrc.includes('SpeechSynthesisUtterance') && adminSrc.includes('window.speechSynthesis.cancel()'), 'Must speak executive greeting aloud and cancel cleanly on dismiss');
+  assert.ok(adminSrc.includes("role-president") && adminSrc.includes("role-vp"), 'Must style personalized welcome stage for President and Vice-President');
+  assert.ok(adminSrc.includes('showExecutiveWelcomeOverlay(email, user.displayName') && adminSrc.includes('showExecutiveWelcomeOverlay(email, profile.name'), 'Both Google OAuth and passkey sign-in must play the welcome animation');
+  assert.ok(adminSrc.includes('suppressWelcome: true'), 'Mid-triage Google reconnect must suppress full-screen welcome interruption');
+  assert.ok(adminSrc.includes('triggerExecutiveWelcomeReplay') && adminSrc.includes('cycleExecutiveWelcomeLanguage'), 'Must allow replaying or switching greeting language anytime');
+  // 3. No stray undefined profile reference inside handleGoogleSignIn
+  assert.ok(!adminSrc.includes("user.displayName || profile?.name"), 'handleGoogleSignIn must not reference out-of-scope profile variable');
+  // 4. CSS + cache-buster
+  assert.ok(cssSrc.includes('.exec-welcome-overlay') && cssSrc.includes('@keyframes execGreetReveal') && cssSrc.includes('.exec-voice-pill.is-speaking'), 'styles.css must define kinetic executive welcome animations and live voice waveform');
+  assert.ok(adminHtml.includes('styles.css?v=6.6.0') && adminHtml.includes('admin.js?v=6.6.0'), 'admin.html must bust cache to v=6.6.0');
+});
+
 // ----------------------------------------------------------------------------
 // FINAL SUMMARY
 // ----------------------------------------------------------------------------
