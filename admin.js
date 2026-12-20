@@ -1146,15 +1146,15 @@ function renderAdminSignIn(root) {
 
     <!-- Top Authority Ribbon -->
     <header class="bg-[#0f0f11]/90 backdrop-blur-md border-b border-white/10 text-white shadow-sm sticky top-0 z-50">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
+      <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div class="w-9 h-9 flex-shrink-0 brand-crest-box rounded-xl p-1 shadow-md">
             ${getTrustCubeSvg("w-full h-full")}
           </div>
-          <div>
-            <span class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5 font-display">
+          <div class="min-w-0">
+            <span class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5 font-display truncate">
               S.A.M.A.D.H.A.N
-              <span class="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold">
+              <span class="hidden sm:inline-block text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold">
                 GATEKEEPER
               </span>
             </span>
@@ -1164,10 +1164,10 @@ function renderAdminSignIn(root) {
             </p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           ${renderAdminThemeToggle()}
-          <a href="/index.html" class="min-h-[40px] text-xs font-semibold text-teal-300 hover:text-emerald-200 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-white/10 transition hover:border-emerald-400/50">
-            🌐 <span>Public Portal</span>
+          <a href="/index.html" aria-label="Public Portal" title="Public Portal" class="min-h-[40px] min-w-[40px] text-xs font-semibold text-teal-300 hover:text-emerald-200 flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-zinc-900 border border-white/10 transition hover:border-emerald-400/50">
+            🌐 <span class="hidden sm:inline">Public Portal</span>
           </a>
         </div>
       </div>
