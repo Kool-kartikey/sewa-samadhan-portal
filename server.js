@@ -1,5 +1,5 @@
 /**
- * S.A.M.A.D.H.A.N — Zero-Dependency Native HTTP Server
+ * SEWA SAMADHAN Portal — Zero-Dependency Native HTTP Server
  * Serves the standalone UDSC Grievance Redressal Portal on localhost.
  * 
  * Usage: node server.js [PORT]
@@ -86,7 +86,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`================================================================`);
-  console.log(`🏛️ S.A.M.A.D.H.A.N — UDSC 24/7 Grievance Portal is LIVE!`);
+  console.log(`🏛️ SEWA SAMADHAN Portal — UDSC 24/7 Grievance Portal is LIVE!`);
   console.log(`🔗 Local Address:        http://localhost:${PORT}`);
   console.log(`📱 Same Wi-Fi / LAN Phone: http://192.168.1.6:${PORT}`);
   console.log(`📜 DPDP Act 2023 Compliant | ISO 10002:2018 Complaint Standard`);

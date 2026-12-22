@@ -1,5 +1,5 @@
 /**
- * S.A.M.A.D.H.A.N — Student Grievance Redressal Portal
+ * SEWA SAMADHAN Portal — Student Grievance Redressal Portal
  * Managed by: Students' Union, South Delhi Campus, University of Delhi (UDSC Students' Union)
  * Official Contact: studentsunion@south.du.ac.in
  * 
@@ -98,7 +98,7 @@ const LIFECYCLE_STAGES = [
 
 const I18N = {
   en: {
-    brand_title: "S.A.M.A.D.H.A.N",
+    brand_title: "SEWA SAMADHAN Portal",
     brand_title_short: "SAMADHAN",
     brand_status: "Online",
     brand_sub: "A Project S.E.W.A. Initiative • UDSC Students' Union",
@@ -230,7 +230,7 @@ const I18N = {
     // Portal UI/UX Feedback & Feature Wishlist
     feedback_fab_label: "Portal Feedback",
     feedback_strip_badge: "Portal Improvement",
-    feedback_strip_title: "Rate S.A.M.A.D.H.A.N UI/UX & Suggest Features",
+    feedback_strip_title: "Rate SEWA SAMADHAN Portal UI/UX & Suggest Features",
     feedback_strip_sub: "Takes 15 seconds. Tell the Union team how the layout feels and what tools you want added.",
     feedback_strip_btn: "Share Feedback",
     feedback_badge: "Civic UX Survey • Project S.E.W.A.",
@@ -244,7 +244,7 @@ const I18N = {
     feedback_focus_label: "Which area are you commenting on?",
     feedback_notes_label: "UI / UX Observations (What worked well or felt confusing?)",
     feedback_notes_ph: "Share thoughts on button placement, readability, Hindi/English labels, dark mode, or mobile comfort...",
-    feedback_features_label: "Requested Features (What would make S.A.M.A.D.H.A.N even better?)",
+    feedback_features_label: "Requested Features (What would make SEWA SAMADHAN Portal even better?)",
     feedback_features_ph: "e.g., WhatsApp/SMS status alerts, hostel notice tracker, photo evidence preview, SLA countdown reminder...",
     feedback_submit_btn: "Submit Feedback",
     feedback_cancel_btn: "Cancel",
@@ -267,14 +267,14 @@ const I18N = {
 
     // System Highlights Modal & Quick Guide
     guide_btn_label: "Guide",
-    welcome_badge: "Welcome to S.A.M.A.D.H.A.N • UDSC 24/7",
+    welcome_badge: "Welcome to SEWA SAMADHAN Portal • UDSC 24/7",
     welcome_title: "How This Portal Protects & Serves You",
     welcome_sub: "Engineered under Project S.E.W.A. by the SDC Students' Union (2026/27) for fast, accountable campus grievance redressal.",
     welcome_dont_show: "Don't show automatically on next visit (always accessible via Guide)",
     welcome_cta: "Start Using Portal"
   },
   hi: {
-    brand_title: "समाधान (S.A.M.A.D.H.A.N)",
+    brand_title: "समाधान (SEWA SAMADHAN Portal)",
     brand_title_short: "समाधान",
     brand_status: "सक्रिय",
     brand_sub: "प्रोजेक्ट S.E.W.A पहल • दक्षिण परिसर छात्र संघ (UDSC)",
@@ -406,7 +406,7 @@ const I18N = {
     // Portal UI/UX Feedback & Feature Wishlist
     feedback_fab_label: "पोर्टल प्रतिक्रिया",
     feedback_strip_badge: "पोर्टल सुधार पहल",
-    feedback_strip_title: "S.A.M.A.D.H.A.N UI/UX रेट करें एवं नई सुविधा सुझाएं",
+    feedback_strip_title: "SEWA SAMADHAN Portal UI/UX रेट करें एवं नई सुविधा सुझाएं",
     feedback_strip_sub: "केवल 15 सेकंड में बताएं कि मोबाइल/डेस्कटॉप अनुभव कैसा रहा और आप कौन-सी नई सुविधाएं चाहते हैं।",
     feedback_strip_btn: "प्रतिक्रिया दें",
     feedback_badge: "नागरिक अनुभव सर्वेक्षण • प्रोजेक्ट S.E.W.A.",
@@ -946,7 +946,7 @@ function generateTrackToken(category) {
 // ============================================================================
 
 function getTrustCubeSvg(className = "w-full h-full") {
-  return `<svg class="${className}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="S.A.M.A.D.H.A.N Open Ledger Trust Cube Logo">
+  return `<svg class="${className}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SEWA SAMADHAN Portal Open Ledger Trust Cube Logo">
     <defs>
       <linearGradient id="tcTop" x1="14" y1="16" x2="86" y2="52" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="#D1FAE5"/>
@@ -2847,7 +2847,7 @@ window.printStatutoryReceipt = function(ticketId) {
   printWindow.document.write(`
     <html>
       <head>
-        <title>S.A.M.A.D.H.A.N Grievance Receipt — ${g.trackToken}</title>
+        <title>SEWA SAMADHAN Portal Grievance Receipt — ${g.trackToken}</title>
         <style>
           body { font-family: monospace; padding: 2rem; color: #111; line-height: 1.5; }
           .header { border-bottom: 2px solid #000; padding-bottom: 1rem; margin-bottom: 1rem; }
@@ -2856,7 +2856,7 @@ window.printStatutoryReceipt = function(ticketId) {
       </head>
       <body>
         <div class="header">
-          <h2>UDSC STUDENTS' UNION — S.A.M.A.D.H.A.N REDRESSAL RECEIPT</h2>
+          <h2>UDSC STUDENTS' UNION — SEWA SAMADHAN PORTAL REDRESSAL RECEIPT</h2>
           <p>Compliance: DPDP Act 2023 | Project S.E.W.A</p>
         </div>
         <div class="token">${escapeHtml(g.trackToken)}</div>
@@ -3535,7 +3535,7 @@ function getDefaultWelcomeMessages() {
       title: isHi ? 'प्रतिबद्ध (Pratibaddha) में आपका स्वागत है' : 'Welcome to Pratibaddha (प्रतिबद्ध)',
       text: isHi
         ? 'मैं सत्यापित **UDSC / .south.du.ac.in** जानकारी व **समाधान** शिकायत लेज़र से जुड़ा हूँ। नीचे कोई प्रश्न चुनें या सीधे पूछें।'
-        : 'Grounded in verified **UDSC / .south.du.ac.in** records & the live **S.A.M.A.D.H.A.N** ledger. Pick a prompt or ask your question below.',
+        : 'Grounded in verified **UDSC / .south.du.ac.in** records & the live **SEWA SAMADHAN Portal** ledger. Pick a prompt or ask your question below.',
       sourceType: 'WELCOME',
       actions: [
         { type: 'open_feedback', label: isHi ? '1–5 UI/UX प्रतिक्रिया दें' : 'Rate Portal UI/UX (1–5)' }

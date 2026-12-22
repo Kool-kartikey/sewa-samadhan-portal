@@ -1,7 +1,7 @@
-# 🏛️ S.A.M.A.D.H.A.N — 24/7 Grievance Redressal & Institutional Accountability Portal
+# 🏛️ SEWA SAMADHAN Portal — 24/7 Grievance Redressal & Institutional Accountability Portal
 ### A Project S.E.W.A. Initiative • University of Delhi South Campus (UDSC)
 
-> **Full Form:** **S.A.M.A.D.H.A.N** — *Student Advocacy, Monitoring, Analytics and Digital Heeding of All Needs*  
+> **Full Form:** **SAMADHAN** — *Student Advocacy, Monitoring, Analytics and Digital Heeding of All Needs*  
 > **Root Initiative:** **A Project S.E.W.A. Initiative** (*Systematically Eliminating Worrisome Anomalies*)  
 > **Portal Release:** `v6.6.0`  
 > **Statutory Framework:** Digital Personal Data Protection (DPDP) Act, 2023 (India) & UGC (Grievance Redressal of Students) Regulations, 2023  
@@ -43,7 +43,7 @@
 
 ## 3. Executive Overview
 
-S.A.M.A.D.H.A.N was built to resolve long-standing operational issues in university complaint systems:
+SEWA SAMADHAN Portal was built to resolve long-standing operational issues in university complaint systems:
 * Frictionless Filing & Draft Recovery: Three-step intake wizard available in English and Hindi without complex captchas or arbitrary text limits, backed by local draft auto-save so progress survives accidental refreshes.
 * Modern Civic Interface (`v5.7.1`): Crisp hairline light/dark surface system (`styles.css`), monochrome inline SVG icon system (`app.js`), mobile hardware back-button SPA history integration, and tightened institutional copy.
 * End-to-End Tracking: Unique alphanumeric tracking tokens (format: `UDSC-2026-[CATEGORY]-[ID]`) linked to a 5-stage milestone timeline and Official Union Action Notes.

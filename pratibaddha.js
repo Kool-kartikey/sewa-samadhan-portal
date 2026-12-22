@@ -63,13 +63,13 @@
         title: "South Delhi Campus Students' Union (2026/27)",
         body: [
           '• **President:** Rawal Singh',
-          '• **Vice-President (& Lead System Architect, S.A.M.A.D.H.A.N):** Kartikey Tiwari',
+          '• **Vice-President (& Lead System Architect, SEWA SAMADHAN Portal):** Kartikey Tiwari',
           '• **Secretary:** Ujjwal Yadav',
           '• **Joint Secretary:** Babulal Saran',
           '• **Central Councilors:** Anuj Kumar & Shraddha Choudhary',
           '• **Official Union Email:** studentsunion@south.du.ac.in'
         ].join('\n'),
-        sourceLabel: 'S.A.M.A.D.H.A.N Official Union Directory (2026/27)',
+        sourceLabel: 'SEWA SAMADHAN Portal Official Union Directory (2026/27)',
         sourceUrl: 'https://udsc-samadhan-portal.web.app/#register'
       },
       hi: {
@@ -172,7 +172,7 @@
           '• **SLA Response Targets:** Critical/Safety = `24h` | High = `72h` | Standard = `7 Days`.',
           '• **Section 12 Erasure:** You can withdraw and scrub your local identifiers anytime from the **Track** tab.'
         ].join('\n'),
-        sourceLabel: 'S.A.M.A.D.H.A.N DPDP Framework',
+        sourceLabel: 'SEWA SAMADHAN Portal DPDP Framework',
         sourceUrl: 'https://udsc-samadhan-portal.web.app/#dpdp'
       },
       hi: {
@@ -289,7 +289,7 @@
         title: safeLang === 'hi' ? 'नमस्ते! मैं प्रतिबद्ध हूँ' : 'Namaste! I am Pratibaddha',
         text: safeLang === 'hi'
           ? 'मैं UDSC छात्र संघ (समाधान पोर्टल) का सत्यापित सहायक हूँ। आप मुझसे:\n• किसी **शिकायत का स्टेटस / अपडेट** (`UDSC-2026-...` टोकन भेजकर)\n• **दक्षिण परिसर निदेशक / छात्र संघ 2026/27** व विभाग की जानकारी\n• पोर्टल के लिए **UI/UX प्रतिक्रिया या सुझाव** साझा कर सकते हैं।'
-          : 'I am the grounded UDSC Students\' Union assistant on S.A.M.A.D.H.A.N. Ask me about:\n• **Grievance updates / status** (paste your `UDSC-2026-...` token)\n• **Director of South Delhi Campus** & **SDC Students\' Union 2026/27** office bearers\n• Campus departments / IIC / hostels, or **submit portal UI/UX feedback**.',
+          : 'I am the grounded UDSC Students\' Union assistant on SEWA SAMADHAN Portal. Ask me about:\n• **Grievance updates / status** (paste your `UDSC-2026-...` token)\n• **Director of South Delhi Campus** & **SDC Students\' Union 2026/27** office bearers\n• Campus departments / IIC / hostels, or **submit portal UI/UX feedback**.',
         actions: [
           { type: 'prompt', label: safeLang === 'hi' ? 'निदेशक व छात्र संघ' : 'Director & Union 2026/27', value: 'Who is the Director of South Delhi Campus and Students Union 2026/27?' },
           { type: 'open_feedback', label: safeLang === 'hi' ? 'UI/UX प्रतिक्रिया दें' : 'Rate UI/UX (1–5)' }

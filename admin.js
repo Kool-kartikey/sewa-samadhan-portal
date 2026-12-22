@@ -1,5 +1,5 @@
 /**
- * S.A.M.A.D.H.A.N — Union Executive Gatekeeper & Administration Cockpit
+ * SEWA SAMADHAN Portal — Union Executive Gatekeeper & Administration Cockpit
  * Project S.E.W.A | UDSC Students' Union, University of Delhi
  * 
  * Strict Security Architecture:
@@ -1153,7 +1153,7 @@ function renderAdminSignIn(root) {
           </div>
           <div class="min-w-0">
             <span class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5 font-display truncate">
-              S.A.M.A.D.H.A.N
+              SEWA SAMADHAN Portal
               <span class="hidden sm:inline-block text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold">
                 GATEKEEPER
               </span>
@@ -2294,7 +2294,7 @@ function renderSuccessionHandshakeModal(hs) {
           <div class="p-3.5 bg-blue-950/40 border border-blue-700 rounded-xl space-y-2">
             <h4 class="font-black text-xs text-blue-300">📜 DPDP ACT 2023 STATUTORY DATA FIDUCIARY UNDERTAKING</h4>
             <p class="text-[11px] text-slate-300 leading-relaxed italic">
-              "I formally accept administrative custody of the S.A.M.A.D.H.A.N Redressal Cell. Under Sections 8, 9, 12, and 13 of the Digital Personal Data Protection Act, 2023, I undertake to uphold strict confidentiality of student testimonies, protect whistleblower anonymity, and enforce statutory privacy safeguards."
+              "I formally accept administrative custody of the SEWA SAMADHAN Portal Redressal Cell. Under Sections 8, 9, 12, and 13 of the Digital Personal Data Protection Act, 2023, I undertake to uphold strict confidentiality of student testimonies, protect whistleblower anonymity, and enforce statutory privacy safeguards."
             </p>
             <label class="flex items-center gap-2 pt-1 cursor-pointer">
               <input type="checkbox" id="succOathCheckbox" required class="rounded text-emerald-500 focus:ring-emerald-400 bg-slate-900 border-slate-600" />

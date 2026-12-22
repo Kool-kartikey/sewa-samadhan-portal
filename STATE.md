@@ -1,6 +1,6 @@
-# S.A.M.A.D.H.A.N Portal — State Checkpoint
+# SEWA SAMADHAN Portal — State Checkpoint
 
-- **App & Scope**: S.A.M.A.D.H.A.N Student Portal & Executive Cockpit (`SEWA Samadhan Portal/`)
+- **App & Scope**: SEWA SAMADHAN Portal & Executive Cockpit (`SEWA Samadhan Portal/`)
 - **Release**: `v6.6.0` (Firebase project: `udsc-samadhan-2026`, GitHub: `main`)
 - **Live URLs**: `https://udsc-samadhan-portal.web.app`, `https://sewa-samadhan-portal.web.app`, `https://udsc-samadhan-2026.web.app` (plus `.firebaseapp.com` aliases & `/admin`)
 - **Apps Script Webhook**: `https://script.google.com/macros/s/AKfycbyxp-qFbX3cQO1mZDV2FfboqIC69T2Mks_83gsOZw-6d_EJWPQ5fuadqkNaEOzTw-NP/exec` (online HTTP 200; stale URLs auto-upgraded)
