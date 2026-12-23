@@ -6,11 +6,19 @@
       "ignore": [
         "firebase.json",
         ".firebaserc",
+        ".gitignore",
+        ".git/**",
+        ".firebase/**",
         "**/.*",
+        "**/.*/**",
         "**/node_modules/**",
         "server.js",
         "test-suite.js",
         "README.md",
+        "STATE.md",
+        "google-sheets-sync.gs",
+        "firestore.samadhan.rules",
+        "edge-gateway/**",
         "tools/**"
       ],
       "rewrites": [
@@ -33,14 +41,18 @@
           "headers": [
             { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
             { "key": "X-Content-Type-Options", "value": "nosniff" },
-            { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+            { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+            { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
           ]
         },
         {
           "source": "/**",
           "headers": [
             { "key": "X-Content-Type-Options", "value": "nosniff" },
-            { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+            { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+            { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
           ]
         }
       ]
@@ -51,11 +63,19 @@
       "ignore": [
         "firebase.json",
         ".firebaserc",
+        ".gitignore",
+        ".git/**",
+        ".firebase/**",
         "**/.*",
+        "**/.*/**",
         "**/node_modules/**",
         "server.js",
         "test-suite.js",
         "README.md",
+        "STATE.md",
+        "google-sheets-sync.gs",
+        "firestore.samadhan.rules",
+        "edge-gateway/**",
         "tools/**"
       ],
       "rewrites": [
@@ -78,14 +98,18 @@
           "headers": [
             { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
             { "key": "X-Content-Type-Options", "value": "nosniff" },
-            { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+            { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+            { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
           ]
         },
         {
           "source": "/**",
           "headers": [
             { "key": "X-Content-Type-Options", "value": "nosniff" },
-            { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+            { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+            { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
           ]
         }
       ]
@@ -96,11 +120,19 @@
       "ignore": [
         "firebase.json",
         ".firebaserc",
+        ".gitignore",
+        ".git/**",
+        ".firebase/**",
         "**/.*",
+        "**/.*/**",
         "**/node_modules/**",
         "server.js",
         "test-suite.js",
         "README.md",
+        "STATE.md",
+        "google-sheets-sync.gs",
+        "firestore.samadhan.rules",
+        "edge-gateway/**",
         "tools/**"
       ],
       "rewrites": [
@@ -123,14 +155,18 @@
           "headers": [
             { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
             { "key": "X-Content-Type-Options", "value": "nosniff" },
-            { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+            { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+            { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
           ]
         },
         {
           "source": "/**",
           "headers": [
             { "key": "X-Content-Type-Options", "value": "nosniff" },
-            { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+            { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+            { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
           ]
         }
       ]

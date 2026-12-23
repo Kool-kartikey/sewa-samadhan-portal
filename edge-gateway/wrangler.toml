@@ -1,0 +1,15 @@
+name = "samadhan-edge-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+FIRESTORE_PROJECT_ID = "udsc-samadhan-2026"
+FIRESTORE_DB_ID = "(default)"
+ALLOWED_ORIGINS = "https://udsc-samadhan-portal.web.app,https://sewa-samadhan-portal.web.app,https://udsc-samadhan-2026.web.app"
+
+# Required secrets (set with `npx wrangler secret put <NAME>`):
+# - TURNSTILE_SECRET_KEY
+# - GATEWAY_SECRET
+# - FIREBASE_SA_CLIENT_EMAIL
+# - FIREBASE_SA_PRIVATE_KEY
+# - GAS_WEBHOOK_URL

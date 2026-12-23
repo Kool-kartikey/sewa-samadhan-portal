@@ -1691,7 +1691,7 @@ function renderAdminCockpit(root, session) {
               type="text" 
               id="adminSearchInput"
               placeholder="Search by Token, Department, Title, or Complainant..." 
-              value="${adminState.searchQuery}"
+              value="${escapeHtml(adminState.searchQuery)}"
               oninput="handleAdminSearch(this.value)"
               class="form-input text-sm pl-9 bg-zinc-950 border border-white/15 text-white w-full rounded-xl focus:border-emerald-400" 
             />

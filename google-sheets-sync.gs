@@ -202,6 +202,8 @@ function onOpen() {
     .addItem("💬 Format Portal Feedback Tab", "formatFeedbackSheet")
     .addItem("🧹 Scrub Historical PII & Testimonies (DPDP)", "sanitizeExistingPublicLedgerRows")
     .addItem("🔒 Enforce Read-Only Sheet Protection", "lockSheetReadOnly")
+    .addItem("⏸️ Pause Public Intake (Kill-Switch)", "pausePublicIntake")
+    .addItem("▶️ Resume Public Intake", "resumePublicIntake")
     .addItem("🔄 Reset Header Styles", "setupHeaders")
     .addToUi();
 }
@@ -382,8 +384,82 @@ function redactPiiFromPublicText_(val) {
 }
 
 /**
+ * Constant-time string comparison to prevent timing side-channels on shared secrets.
+ */
+function timingSafeEqual_(a, b) {
+  var s1 = String(a || "");
+  var s2 = String(b || "");
+  if (s1.length !== s2.length) return false;
+  var diff = 0;
+  for (var i = 0; i < s1.length; i++) {
+    diff |= (s1.charCodeAt(i) ^ s2.charCodeAt(i));
+  }
+  return diff === 0;
+}
+
+/**
+ * Verifies Cloudflare Worker shared secret when GATEWAY_SECRET is configured in
+ * Script Properties. Stays inactive until set so current live portal keeps working.
+ */
+function verifyGatewaySecret_(data) {
+  try {
+    var expected = PropertiesService.getScriptProperties().getProperty("GATEWAY_SECRET");
+    if (!expected) return true;
+    return timingSafeEqual_(expected, data && data.gatewaySecret);
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * Emergency kill-switch for public intake & feedback (Script Property: INTAKE_PAUSED).
+ * Authenticated admin updates remain unaffected.
+ */
+function isIntakePaused_() {
+  try {
+    return PropertiesService.getScriptProperties().getProperty("INTAKE_PAUSED") === "true";
+  } catch (e) {
+    return false;
+  }
+}
+
+function pausePublicIntake() {
+  PropertiesService.getScriptProperties().setProperty("INTAKE_PAUSED", "true");
+  try {
+    SpreadsheetApp.getActiveSpreadsheet().toast("Public intake & feedback are now PAUSED. Admin updates stay active.", "⏸️ Kill-Switch Enabled", 6);
+  } catch (e) {}
+}
+
+function resumePublicIntake() {
+  PropertiesService.getScriptProperties().setProperty("INTAKE_PAUSED", "false");
+  try {
+    SpreadsheetApp.getActiveSpreadsheet().toast("Public intake & feedback are now ACTIVE.", "▶️ Intake Resumed", 5);
+  } catch (e) {}
+}
+
+/**
+ * Executes a sheet/cache critical section under ScriptLock to prevent concurrent
+ * row interleaving, duplicate-token races, and non-atomic rate-limit drift.
+ */
+function withScriptLock_(waitMs, fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(waitMs || 10000)) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      code: "SERVER_BUSY",
+      message: "High concurrent load. Please retry in a few seconds."
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
  * Soft script-wide rate limiter using CacheService to blunt automated spam floods
- * without blocking legitimate campus bursts.
+ * without blocking legitimate campus bursts. Caller must hold ScriptLock for atomicity.
  */
 function checkPublicRateLimit_(bucket, maxPerMinute) {
   try {
@@ -472,10 +548,18 @@ function doPost(e) {
 
     // Anonymous Portal UI/UX Feedback & Feature Wishlist (Separate "Portal_Feedback" Tab)
     if (data.action === "submitFeedback") {
-      if (!checkPublicRateLimit_("feedback", 20)) {
+      if (!verifyGatewaySecret_(data)) {
         return ContentService.createTextOutput(JSON.stringify({
           status: "error",
-          message: "Rate limit exceeded. Please try again in a minute."
+          code: "GATEWAY_UNAUTHORIZED",
+          message: "Unauthorized gateway request."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (isIntakePaused_()) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "error",
+          code: "INTAKE_PAUSED",
+          message: "Public intake is temporarily paused for maintenance. Please try again shortly."
         })).setMimeType(ContentService.MimeType.JSON);
       }
 
@@ -488,55 +572,66 @@ function doPost(e) {
         })).setMimeType(ContentService.MimeType.JSON);
       }
 
-      var feedbackSheet = getOrCreateFeedbackSheet_(ss);
-      var rawFeedbackId = String(data.feedbackId || "").trim().toUpperCase();
-      if (!/^FB-2026-[0-9A-Z]{4,10}$/.test(rawFeedbackId)) {
-        rawFeedbackId = "FB-2026-" + Utilities.getUuid().replace(/-/g, "").slice(0, 6).toUpperCase();
-      }
+      return withScriptLock_(10000, function() {
+        if (!checkPublicRateLimit_("feedback", 20)) {
+          return ContentService.createTextOutput(JSON.stringify({
+            status: "error",
+            message: "Rate limit exceeded. Please try again in a minute."
+          })).setMimeType(ContentService.MimeType.JSON);
+        }
 
-      var focusArea = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.focusArea || "General UI/UX").trim().substring(0, 80)));
-      var uiNotes = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.uiFeedback || "").trim().substring(0, 1000) || "No written UI/UX remarks provided."));
-      var featureWishlist = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.featureWishlist || "").trim().substring(0, 1000) || "None specified."));
-      var portalContext = sanitizeSpreadsheetCell(String(data.context || "Web • EN").trim().substring(0, 120));
-      var feedbackTimeIST = sanitizeSpreadsheetCell(data.timestamp || new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }));
+        var feedbackSheet = getOrCreateFeedbackSheet_(ss);
+        var rawFeedbackId = String(data.feedbackId || "").trim().toUpperCase();
+        if (!/^FB-2026-[0-9A-Z]{4,10}$/.test(rawFeedbackId)) {
+          rawFeedbackId = "FB-2026-" + Utilities.getUuid().replace(/-/g, "").slice(0, 6).toUpperCase();
+        }
 
-      var feedbackRow = [
-        feedbackTimeIST,
-        rawFeedbackId,
-        uiRating + " / 5",
-        uxRating + " / 5",
-        focusArea,
-        uiNotes,
-        featureWishlist,
-        portalContext
-      ];
+        var focusArea = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.focusArea || "General UI/UX").trim().substring(0, 80)));
+        var uiNotes = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.uiFeedback || "").trim().substring(0, 1000) || "No written UI/UX remarks provided."));
+        var featureWishlist = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.featureWishlist || "").trim().substring(0, 1000) || "None specified."));
+        var portalContext = sanitizeSpreadsheetCell(String(data.context || "Web • EN").trim().substring(0, 120));
+        var feedbackTimeIST = sanitizeSpreadsheetCell(data.timestamp || new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }));
 
-      feedbackSheet.appendRow(feedbackRow);
-      var fbLastRow = feedbackSheet.getLastRow();
-      var fbRowRange = feedbackSheet.getRange(fbLastRow, 1, 1, feedbackRow.length);
-      fbRowRange
-        .setFontSize(9.5)
-        .setFontFamily("Inter")
-        .setVerticalAlignment("top")
-        .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
-        .setBorder(true, true, true, true, true, true, "#e2e8f0", SpreadsheetApp.BorderStyle.SOLID)
-        .setBackground(fbLastRow % 2 === 0 ? "#ffffff" : "#f8fafc");
+        var feedbackRow = [
+          feedbackTimeIST,
+          rawFeedbackId,
+          uiRating + " / 5",
+          uxRating + " / 5",
+          focusArea,
+          uiNotes,
+          featureWishlist,
+          portalContext
+        ];
 
-      feedbackSheet.setRowHeight(fbLastRow, 52);
-      for (var fc = 0; fc < FEEDBACK_COLUMN_CONFIGS.length; fc++) {
-        var fCfg = FEEDBACK_COLUMN_CONFIGS[fc];
-        var fCell = feedbackSheet.getRange(fbLastRow, fCfg.index);
-        fCell.setHorizontalAlignment(fCfg.align);
-        if (fCfg.font) fCell.setFontFamily(fCfg.font);
-        if (fCfg.weight) fCell.setFontWeight(fCfg.weight);
-        if (fCfg.color) fCell.setFontColor(fCfg.color);
-      }
+        feedbackSheet.appendRow(feedbackRow);
+        var fbLastRow = feedbackSheet.getLastRow();
+        var fbRowRange = feedbackSheet.getRange(fbLastRow, 1, 1, feedbackRow.length);
+        fbRowRange
+          .setFontSize(9.5)
+          .setFontFamily("Inter")
+          .setVerticalAlignment("top")
+          .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
+          .setBorder(true, true, true, true, true, true, "#e2e8f0", SpreadsheetApp.BorderStyle.SOLID)
+          .setBackground(fbLastRow % 2 === 0 ? "#ffffff" : "#f8fafc");
 
-      return ContentService.createTextOutput(JSON.stringify({
-        status: "success",
-        feedbackId: rawFeedbackId,
-        message: "Portal UI/UX feedback logged to the Portal_Feedback tab."
-      })).setMimeType(ContentService.MimeType.JSON);
+        feedbackSheet.setRowHeight(fbLastRow, 52);
+        for (var fc = 0; fc < FEEDBACK_COLUMN_CONFIGS.length; fc++) {
+          var fCfg = FEEDBACK_COLUMN_CONFIGS[fc];
+          var fCell = feedbackSheet.getRange(fbLastRow, fCfg.index);
+          fCell.setHorizontalAlignment(fCfg.align);
+          if (fCfg.font) fCell.setFontFamily(fCfg.font);
+          if (fCfg.weight) fCell.setFontWeight(fCfg.weight);
+          if (fCfg.color) fCell.setFontColor(fCfg.color);
+        }
+
+        SpreadsheetApp.flush();
+
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "success",
+          feedbackId: rawFeedbackId,
+          message: "Portal UI/UX feedback logged to the Portal_Feedback tab."
+        })).setMimeType(ContentService.MimeType.JSON);
+      });
     }
 
     var sheet = getPrimaryLedgerSheet_(ss);
@@ -578,64 +673,76 @@ function doPost(e) {
         })).setMimeType(ContentService.MimeType.JSON);
       }
 
-      var targetRow = findRowByTrackToken(sheet, updateToken);
-      if (targetRow === -1) {
+      return withScriptLock_(10000, function() {
+        var targetRow = findRowByTrackToken(sheet, updateToken);
+        if (targetRow === -1) {
+          return ContentService.createTextOutput(JSON.stringify({
+            status: "error",
+            message: "Tracking token not found in ledger."
+          })).setMimeType(ContentService.MimeType.JSON);
+        }
+
+        var resolvedUpdatedStatus = String(sheet.getRange(targetRow, 8).getValue() || "SUBMITTED").trim().toUpperCase();
+        if (data.action === "updateStatus" && data.status) {
+          var currentStatus = resolvedUpdatedStatus;
+          var nextStatus = String(data.status).trim().toUpperCase();
+          if (VALID_LIFECYCLE_STAGES.indexOf(nextStatus) === -1) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: "error",
+              message: "Invalid lifecycle status stage."
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+          var allowedNext = VALID_TRANSITIONS[currentStatus] || [];
+          if (currentStatus !== nextStatus && allowedNext.indexOf(nextStatus) === -1) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: "error",
+              message: "Invalid lifecycle transition from " + currentStatus + " to " + nextStatus + "."
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+          sheet.getRange(targetRow, 8).setValue(nextStatus);
+          resolvedUpdatedStatus = nextStatus;
+        }
+
+        if (data.note) {
+          var noteCell = sheet.getRange(targetRow, 15);
+          var existingNotes = String(noteCell.getValue() || "").trim();
+          var cleanNote = sanitizeSpreadsheetCell(String(data.note).substring(0, 400));
+          var timestampIST = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+          var formattedEntry = "[" + timestampIST + " | " + sanitizeSpreadsheetCell(adminUser.displayName) + "] " + cleanNote;
+          var updatedNotes = existingNotes ? (existingNotes + "\n" + formattedEntry) : formattedEntry;
+          noteCell.setValue(updatedNotes).setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+          if (sheet.getRowHeight(targetRow) < 64) {
+            sheet.setRowHeight(targetRow, 64);
+          }
+        }
+
+        SpreadsheetApp.flush();
+
         return ContentService.createTextOutput(JSON.stringify({
-          status: "error",
-          message: "Tracking token not found in ledger."
+          status: "success",
+          trackToken: updateToken,
+          updatedStatus: resolvedUpdatedStatus,
+          rowNumber: targetRow,
+          message: "Record " + updateToken + " updated to " + resolvedUpdatedStatus + " on Public Transparency Ledger by " + adminUser.email + "."
         })).setMimeType(ContentService.MimeType.JSON);
-      }
-
-      var resolvedUpdatedStatus = String(sheet.getRange(targetRow, 8).getValue() || "SUBMITTED").trim().toUpperCase();
-      if (data.action === "updateStatus" && data.status) {
-        var currentStatus = resolvedUpdatedStatus;
-        var nextStatus = String(data.status).trim().toUpperCase();
-        if (VALID_LIFECYCLE_STAGES.indexOf(nextStatus) === -1) {
-          return ContentService.createTextOutput(JSON.stringify({
-            status: "error",
-            message: "Invalid lifecycle status stage."
-          })).setMimeType(ContentService.MimeType.JSON);
-        }
-        var allowedNext = VALID_TRANSITIONS[currentStatus] || [];
-        if (currentStatus !== nextStatus && allowedNext.indexOf(nextStatus) === -1) {
-          return ContentService.createTextOutput(JSON.stringify({
-            status: "error",
-            message: "Invalid lifecycle transition from " + currentStatus + " to " + nextStatus + "."
-          })).setMimeType(ContentService.MimeType.JSON);
-        }
-        sheet.getRange(targetRow, 8).setValue(nextStatus);
-        resolvedUpdatedStatus = nextStatus;
-      }
-
-      if (data.note) {
-        var noteCell = sheet.getRange(targetRow, 15);
-        var existingNotes = String(noteCell.getValue() || "").trim();
-        var cleanNote = sanitizeSpreadsheetCell(String(data.note).substring(0, 400));
-        var timestampIST = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-        var formattedEntry = "[" + timestampIST + " | " + sanitizeSpreadsheetCell(adminUser.displayName) + "] " + cleanNote;
-        var updatedNotes = existingNotes ? (existingNotes + "\n" + formattedEntry) : formattedEntry;
-        noteCell.setValue(updatedNotes).setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
-        if (sheet.getRowHeight(targetRow) < 64) {
-          sheet.setRowHeight(targetRow, 64);
-        }
-      }
-
-      SpreadsheetApp.flush();
-
-      return ContentService.createTextOutput(JSON.stringify({
-        status: "success",
-        trackToken: updateToken,
-        updatedStatus: resolvedUpdatedStatus,
-        rowNumber: targetRow,
-        message: "Record " + updateToken + " updated to " + resolvedUpdatedStatus + " on Public Transparency Ledger by " + adminUser.email + "."
-      })).setMimeType(ContentService.MimeType.JSON);
+      });
     }
     
-    // Strict Validation: Rate limit, Tracking Token format & duplicate-token guard for public intake submission
-    if (!checkPublicRateLimit_("intake", 25)) {
+    // Enforce Cloudflare Worker shared secret once GATEWAY_SECRET is set in Script Properties
+    if (!verifyGatewaySecret_(data)) {
       return ContentService.createTextOutput(JSON.stringify({
         status: "error",
-        message: "High traffic detected. Please wait a minute and retry."
+        code: "GATEWAY_UNAUTHORIZED",
+        message: "Unauthorized gateway request."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // Emergency kill-switch for public grievance intake (admin updates above remain active)
+    if (isIntakePaused_()) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        code: "INTAKE_PAUSED",
+        message: "Public intake is temporarily paused for maintenance. Please try again shortly."
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -647,83 +754,95 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    if (findRowByTrackToken(sheet, rawToken) !== -1) {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: "error",
-        message: "Duplicate tracking token rejected by idempotency filter."
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
+    // Strict Validation: Atomic rate limit & duplicate-token guard under ScriptLock
+    return withScriptLock_(10000, function() {
+      if (!checkPublicRateLimit_("intake", 25)) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "error",
+          message: "High traffic detected. Please wait a minute and retry."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
 
-    var safeCategory = String(data.category || "OTHER").trim().toUpperCase();
-    if (VALID_CATEGORIES.indexOf(safeCategory) === -1) safeCategory = "OTHER";
+      if (findRowByTrackToken(sheet, rawToken) !== -1) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "error",
+          message: "Duplicate tracking token rejected by idempotency filter."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
 
-    var safeSeverity = String(data.severity || "MEDIUM").trim().toUpperCase();
-    if (VALID_SEVERITIES.indexOf(safeSeverity) === -1) safeSeverity = "MEDIUM";
+      var safeCategory = String(data.category || "OTHER").trim().toUpperCase();
+      if (VALID_CATEGORIES.indexOf(safeCategory) === -1) safeCategory = "OTHER";
 
-    // Strict DPDP Act 2023 Public Transparency Boundary:
-    // Because the Google Sheet has Viewer sharing ("Anyone with link"), PII and raw confidential
-    // testimonies MUST NEVER be written to this public ledger regardless of consent mode.
-    var isAnon = Boolean(data.privacyMode && String(data.privacyMode).indexOf("ANONYMOUS") !== -1);
-    var complainant = isAnon ? "ANONYMOUS (WHISTLEBLOWER SHIELDED)" : "[PROTECTED_BY_DPDP_PRIVACY_BOUNDARY]";
-    var email = "[REDACTED_PUBLIC_LEDGER]";
-    var phone = "[REDACTED_PUBLIC_LEDGER]";
-    var privacyLabel = isAnon ? "ANONYMOUS (WHISTLEBLOWER SHIELD)" : "IDENTIFIED (PRIVATE CONF. SHIELDED)";
-    var publicTitle = safeCategory === "HARASSMENT_RAGGING"
-      ? "Confidential Safety / POSH Matter (Details Shielded)"
-      : "Public Grievance — " + safeCategory + " (Details Shielded)";
-    var publicDesc = "[CONFIDENTIAL_TESTIMONY_WITHHELD_PUBLICLY]";
+      var safeSeverity = String(data.severity || "MEDIUM").trim().toUpperCase();
+      if (VALID_SEVERITIES.indexOf(safeSeverity) === -1) safeSeverity = "MEDIUM";
 
-    var row = [
-      sanitizeSpreadsheetCell(data.timestamp || new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })),
-      rawToken,
-      sanitizeSpreadsheetCell(safeCategory),
-      sanitizeSpreadsheetCell(String(data.department || "South Campus").substring(0, 100)),
-      publicTitle,
-      publicDesc,
-      sanitizeSpreadsheetCell(safeSeverity),
-      "SUBMITTED",
-      privacyLabel,
-      complainant,
-      email,
-      phone,
-      "AFFIRMATIVE (SEC 6 COMPLIANT)",
-      sanitizeSpreadsheetCell(String(data.slaDeadline || "").substring(0, 50)),
-      ""
-    ];
-    
-    sheet.appendRow(row);
-    
-    // Automatically format newly appended row for comfortable on-screen viewing
-    var lastRow = sheet.getLastRow();
-    var rowRange = sheet.getRange(lastRow, 1, 1, row.length);
-    rowRange
-      .setFontSize(9.5)
-      .setFontFamily("Inter")
-      .setVerticalAlignment("top")
-      .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
-      .setBorder(true, true, true, true, true, true, "#e2e8f0", SpreadsheetApp.BorderStyle.SOLID);
+      // Strict DPDP Act 2023 Public Transparency Boundary:
+      // Because the Google Sheet has Viewer sharing ("Anyone with link"), PII and raw confidential
+      // testimonies MUST NEVER be written to this public ledger regardless of consent mode.
+      var isAnon = Boolean(data.privacyMode && String(data.privacyMode).indexOf("ANONYMOUS") !== -1);
+      var complainant = isAnon ? "ANONYMOUS (WHISTLEBLOWER SHIELDED)" : "[PROTECTED_BY_DPDP_PRIVACY_BOUNDARY]";
+      var email = "[REDACTED_PUBLIC_LEDGER]";
+      var phone = "[REDACTED_PUBLIC_LEDGER]";
+      var privacyLabel = isAnon ? "ANONYMOUS (WHISTLEBLOWER SHIELD)" : "IDENTIFIED (PRIVATE CONF. SHIELDED)";
+      var publicTitle = safeCategory === "HARASSMENT_RAGGING"
+        ? "Confidential Safety / POSH Matter (Details Shielded)"
+        : "Public Grievance — " + safeCategory + " (Details Shielded)";
+      var publicDesc = "[CONFIDENTIAL_TESTIMONY_WITHHELD_PUBLICLY]";
+
+      var row = [
+        sanitizeSpreadsheetCell(data.timestamp || new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })),
+        rawToken,
+        sanitizeSpreadsheetCell(safeCategory),
+        sanitizeSpreadsheetCell(String(data.department || "South Campus").substring(0, 100)),
+        publicTitle,
+        publicDesc,
+        sanitizeSpreadsheetCell(safeSeverity),
+        "SUBMITTED",
+        privacyLabel,
+        complainant,
+        email,
+        phone,
+        "AFFIRMATIVE (SEC 6 COMPLIANT)",
+        sanitizeSpreadsheetCell(String(data.slaDeadline || "").substring(0, 50)),
+        ""
+      ];
       
-    sheet.setRowHeight(lastRow, 48);
-    
-    for (var k = 0; k < COLUMN_CONFIGS.length; k++) {
-      var col = COLUMN_CONFIGS[k];
-      var cell = sheet.getRange(lastRow, col.index);
-      cell.setHorizontalAlignment(col.align);
-      if (col.font) cell.setFontFamily(col.font);
-      if (col.weight) cell.setFontWeight(col.weight);
-      if (col.color) cell.setFontColor(col.color);
-    }
-    
-    if (isAnon) {
-      rowRange.setBackground("#eff6ff");
-    } else {
-      rowRange.setBackground(lastRow % 2 === 0 ? "#ffffff" : "#f8fafc");
-    }
-    
-    return ContentService.createTextOutput(JSON.stringify({
-      status: "success",
-      message: "Grievance record appended to immutable public transparency ledger with comfortable on-screen cell styling."
-    })).setMimeType(ContentService.MimeType.JSON);
+      sheet.appendRow(row);
+      
+      // Automatically format newly appended row for comfortable on-screen viewing
+      var lastRow = sheet.getLastRow();
+      var rowRange = sheet.getRange(lastRow, 1, 1, row.length);
+      rowRange
+        .setFontSize(9.5)
+        .setFontFamily("Inter")
+        .setVerticalAlignment("top")
+        .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
+        .setBorder(true, true, true, true, true, true, "#e2e8f0", SpreadsheetApp.BorderStyle.SOLID);
+        
+      sheet.setRowHeight(lastRow, 48);
+      
+      for (var k = 0; k < COLUMN_CONFIGS.length; k++) {
+        var col = COLUMN_CONFIGS[k];
+        var cell = sheet.getRange(lastRow, col.index);
+        cell.setHorizontalAlignment(col.align);
+        if (col.font) cell.setFontFamily(col.font);
+        if (col.weight) cell.setFontWeight(col.weight);
+        if (col.color) cell.setFontColor(col.color);
+      }
+      
+      if (isAnon) {
+        rowRange.setBackground("#eff6ff");
+      } else {
+        rowRange.setBackground(lastRow % 2 === 0 ? "#ffffff" : "#f8fafc");
+      }
+
+      SpreadsheetApp.flush();
+      
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        message: "Grievance record appended to immutable public transparency ledger with comfortable on-screen cell styling."
+      })).setMimeType(ContentService.MimeType.JSON);
+    });
     
   } catch (err) {
     Logger.log("doPost error: " + err.toString());
@@ -741,6 +860,7 @@ function doPost(e) {
 function doGet() {
   return ContentService.createTextOutput(JSON.stringify({
     status: "online",
+    intakePaused: isIntakePaused_(),
     system: "S.A.M.A.D.H.A.N Public Transparency Ledger Sync Engine",
     body: "UDSC Students' Union, University of Delhi"
   })).setMimeType(ContentService.MimeType.JSON);

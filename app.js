@@ -147,6 +147,7 @@ const I18N = {
     step_3_sub: "Under Section 6 of the Digital Personal Data Protection (DPDP) Act, 2023, submitted information is used strictly for resolving your grievance.",
     dpdp_box_badge: "DPDP Act 2023 Notice (Section 6)",
     dpdp_box_text: "I consent to the Students' Union, University of Delhi South Campus (UDSC) processing this grievance to review the issue, coordinate with University officials, and publish progress updates. Data is retained under Section 8(7) and erased upon resolution or withdrawal under Section 12.",
+    good_faith_note: "Good-faith submissions are protected. Please share truthful details to help the Union act fairly; honest mistakes or partial information are always welcome.",
     consent_checkbox_label: "I confirm the details entered are accurate and grant consent for processing under the DPDP Act 2023.",
     btn_submit_final: "Submit Grievance",
 
@@ -323,6 +324,7 @@ const I18N = {
     step_3_sub: "डिजिटल व्यक्तिगत डेटा संरक्षण (DPDP) अधिनियम 2023 की धारा 6 के अनुसार डेटा केवल शिकायत निवारण के लिए उपयोग होता है।",
     dpdp_box_badge: "DPDP अधिनियम 2023 सूचना (धारा 6)",
     dpdp_box_text: "मैं छात्र संघ, दक्षिण परिसर (UDSC) को इस शिकायत की जांच, विश्वविद्यालय अधिकारियों से समन्वय एवं निवारण स्थिति साझा करने हेतु डेटा प्रसंस्करण की सहमति देता/देती हूँ। धारा 8(7) के तहत डेटा सुरक्षित रहेगा और समाधान या धारा 12 अनुरोध पर हटा दिया जाएगा।",
+    good_faith_note: "सद्भावना से की गई शिकायतें सुरक्षित हैं। निष्पक्ष कार्रवाई में सहायता हेतु कृपया सही जानकारी साझा करें; अनजाने में हुई त्रुटि या आंशिक विवरण के लिए कोई दंड नहीं है।",
     consent_checkbox_label: "मैं पुष्टि करता/करती हूँ कि दी गई जानकारी सही है और मैं DPDP अधिनियम 2023 के तहत सहमति प्रदान करता/करती हूँ।",
     btn_submit_final: "शिकायत दर्ज करें",
 
@@ -1889,6 +1891,9 @@ function renderWizardStep3() {
         </span>
         <p class="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-zinc-300">
           "${t('dpdp_box_text')}"
+        </p>
+        <p class="text-[11px] sm:text-xs leading-relaxed text-emerald-900/90 dark:text-emerald-200/90 bg-emerald-500/10 border border-emerald-600/20 rounded-lg px-3 py-2">
+          ${t('good_faith_note')}
         </p>
 
         <label for="consentCheckbox" class="flex items-start gap-3 pt-3 border-t border-slate-200 dark:border-zinc-800 cursor-pointer min-h-[44px]">
