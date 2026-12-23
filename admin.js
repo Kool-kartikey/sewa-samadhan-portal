@@ -1068,7 +1068,7 @@ function renderSyncBannerBar(inModal = false) {
             ↶ Undo (${escapeHtml(prevLabel)})
           </button>
         ` : ''}
-        <button type="button" onclick="dismissSyncBanner()" aria-label="Dismiss notification" class="min-w-[30px] min-h-[30px] font-bold px-2 py-0.5 rounded-lg hover:bg-white/10">✕</button>
+        <button type="button" onclick="dismissSyncBanner()" aria-label="Dismiss notification" class="min-w-[40px] min-h-[40px] flex items-center justify-center font-bold px-2 py-0.5 rounded-lg hover:bg-white/10">✕</button>
       </div>
     </div>
   `;
@@ -1157,14 +1157,14 @@ function renderAdminSignIn(root) {
               <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-8 w-auto" />
             </span>
           </a>
-          <div class="min-w-0">
-            <span class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5 font-display truncate">
-              SEWA SAMADHAN Portal
-              <span class="hidden sm:inline-block text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold">
+          <div class="min-w-0 flex-1 overflow-hidden">
+            <span class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5 font-display min-w-0">
+              <span class="truncate">SEWA SAMADHAN Portal</span>
+              <span class="hidden sm:inline-block flex-shrink-0 text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold">
                 GATEKEEPER
               </span>
             </span>
-            <p class="text-[10px] sm:text-[11px] text-zinc-400 truncate whitespace-nowrap">
+            <p class="text-[10px] sm:text-[11px] text-zinc-400 truncate whitespace-nowrap max-w-full overflow-hidden">
               <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="sm:hidden underline decoration-dotted hover:text-emerald-300 transition">Project S.E.W.A. • UDSC</a>
               <span class="hidden sm:inline"><a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition">A Project S.E.W.A. Initiative</a> • UDSC Students' Union</span>
             </p>
@@ -1180,7 +1180,7 @@ function renderAdminSignIn(root) {
     </header>
 
     <!-- Main Sign-In Center -->
-    <main id="adminMain" tabindex="-1" class="min-h-[calc(100vh-65px)] flex items-center justify-center p-4 sm:p-6 bg-[#0f0f11]">
+    <main id="adminMain" tabindex="-1" class="min-h-[calc(100dvh-65px)] flex items-center justify-center p-4 sm:p-6 bg-[#0f0f11]">
       <div class="w-full max-w-md bg-zinc-900/95 border border-white/10 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 backdrop-blur-md relative overflow-hidden">
         
         <!-- Ambient Top Accent Line -->
@@ -1291,9 +1291,9 @@ function renderAdminSignIn(root) {
           </div>
 
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs flex items-center justify-between">
+            <label class="form-label text-slate-200 font-bold text-xs flex items-center justify-between gap-2">
               <span>Account Password or Device Passkey</span>
-              <button type="button" onclick="togglePasswordVisibility()" class="text-[10px] text-slate-400 hover:text-emerald-400">
+              <button type="button" onclick="togglePasswordVisibility()" class="text-[10px] text-slate-400 hover:text-emerald-400 whitespace-nowrap flex-shrink-0">
                 ${adminState.showPassword ? 'Hide 🙈' : 'Show 👁️'}
               </button>
             </label>
@@ -1436,9 +1436,9 @@ function renderAdminCockpit(root, session) {
             </span>
           </a>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white font-display">UNION EXECUTIVE COCKPIT</h1>
-              <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <div class="flex items-center gap-2 min-w-0">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white font-display truncate">UNION EXECUTIVE COCKPIT</h1>
+              <span class="flex-shrink-0 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 OFFICIAL DESK
               </span>
             </div>
@@ -1682,7 +1682,7 @@ function renderAdminCockpit(root, session) {
         <!-- Row 2: Search & Dropdowns -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
           
-          <div class="relative flex-1 min-w-[240px]">
+          <div class="relative w-full sm:w-auto flex-1 min-w-0 sm:min-w-[240px]">
             <label for="adminSearchInput" class="sr-only">Search grievances</label>
             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400 text-xs" aria-hidden="true">
               🔍
