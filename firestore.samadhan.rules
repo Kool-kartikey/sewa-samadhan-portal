@@ -61,37 +61,10 @@ service cloud.firestore {
       // are readable ONLY by authenticated department liaisons / Union executives.
       allow read: if isAdmin() && isDeptLiaison(resource.data.department);
 
-      // Creation: Students can register grievances systematically
-      allow create: if 
-        // 1. Mandatory DPDP Act 2023 Consent must be explicitly affirmed
-        request.resource.data.dpdpConsent == true &&
-        request.resource.data.dpdpConsentTimestamp is timestamp &&
-        
-        // 2. Strict Data Minimization, Format & Field Size Bounds
-        request.resource.data.trackToken is string &&
-        request.resource.data.trackToken.matches('^UDSC-2026-[A-Z]{3,12}-(?:[0-9]{3}|[0-9A-Z]{6,10})$') &&
-        request.resource.data.category in ['ACADEMIC', 'HOSTEL', 'INFRASTRUCTURE', 'HARASSMENT_RAGGING', 'LIBRARY', 'TRANSIT_SECURITY', 'FINANCIAL', 'OTHER'] &&
-        request.resource.data.status == 'SUBMITTED' &&
-        request.resource.data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
-        (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 250)) &&
-        (!('description' in request.resource.data) || (request.resource.data.description is string && request.resource.data.description.size() <= 4000)) &&
-        (!('secretKeyHash' in request.resource.data) || (request.resource.data.secretKeyHash is string && request.resource.data.secretKeyHash.size() == 64)) &&
-        
-        // 3. Department Scoping (Must be valid South Delhi Campus location)
-        request.resource.data.department is string &&
-        request.resource.data.department.size() > 0 &&
-        request.resource.data.department.size() <= 150 &&
-        
-        // 4. Anonymous Mode Privacy Verification
-        (
-          request.resource.data.isAnonymous == false ||
-          (
-            request.resource.data.isAnonymous == true &&
-            (!('studentName' in request.resource.data) || request.resource.data.studentName == null) &&
-            (!('studentEmail' in request.resource.data) || request.resource.data.studentEmail == null) &&
-            (!('studentPhone' in request.resource.data) || request.resource.data.studentPhone == null)
-          )
-        );
+      // Creation: Direct unauthenticated client writes are permanently disabled.
+      // All grievance intake flows exclusively through the Cloudflare Worker Edge Gateway
+      // (Turnstile + DPDP validation + rate limiting) using the Firebase Service Account.
+      allow create: if false;
 
       // Updates: Restricted strictly to authenticated, department-authorized Union Admins.
       // Unauthenticated thread injection and unauthenticated withdrawal mutations are disabled.

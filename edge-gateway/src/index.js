@@ -194,29 +194,37 @@ async function writeGrievanceToFirestore(doc, env) {
   const dbId = env.FIRESTORE_DB_ID || '(default)';
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.FIRESTORE_PROJECT_ID)}/databases/${encodeURIComponent(dbId)}/documents/grievances?documentId=${encodeURIComponent(doc.trackToken)}`;
 
+  // DPDP Act 2023 Data Minimization & Anonymity Invariant:
+  // - Anonymous submissions strictly persist null for all identifiers.
+  // - Identified submissions store contact details ONLY in the RBAC-protected
+  //   Firestore vault (never forwarded to the public Google Sheet ledger).
+  const nullableString = (val) => (val ? { stringValue: val } : { nullValue: null });
+  const fields = {
+    trackToken: { stringValue: doc.trackToken },
+    category: { stringValue: doc.category },
+    department: { stringValue: doc.department },
+    status: { stringValue: 'SUBMITTED' },
+    severity: { stringValue: doc.severity },
+    title: { stringValue: doc.title },
+    description: { stringValue: doc.description },
+    isAnonymous: { booleanValue: doc.isAnonymous },
+    studentName: doc.isAnonymous ? { nullValue: null } : nullableString(doc.studentName),
+    studentEmail: doc.isAnonymous ? { nullValue: null } : nullableString(doc.studentEmail),
+    studentPhone: doc.isAnonymous ? { nullValue: null } : nullableString(doc.studentPhone),
+    dpdpConsent: { booleanValue: true },
+    dpdpConsentTimestamp: { timestampValue: doc.dpdpConsentTimestamp }
+  };
+  if (doc.secretKeyHash) {
+    fields.secretKeyHash = { stringValue: doc.secretKeyHash };
+  }
+
   const resp = await fetch(url, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${accessToken}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      fields: {
-        trackToken: { stringValue: doc.trackToken },
-        category: { stringValue: doc.category },
-        department: { stringValue: doc.department },
-        status: { stringValue: 'SUBMITTED' },
-        severity: { stringValue: doc.severity },
-        title: { stringValue: doc.title },
-        description: { stringValue: doc.description },
-        isAnonymous: { booleanValue: doc.isAnonymous },
-        studentName: { nullValue: null },
-        studentEmail: { nullValue: null },
-        studentPhone: { nullValue: null },
-        dpdpConsent: { booleanValue: true },
-        dpdpConsentTimestamp: { timestampValue: doc.dpdpConsentTimestamp }
-      }
-    })
+    body: JSON.stringify({ fields })
   });
 
   if (resp.status === 409) return { ok: false, duplicate: true };
@@ -298,6 +306,14 @@ export default {
         ? String(d.dpdpConsentTimestamp)
         : new Date().toISOString();
 
+      const rawSecretHash = String(d.secretKeyHash || '').trim().toLowerCase();
+      const secretKeyHash = /^[0-9a-f]{64}$/.test(rawSecretHash) ? rawSecretHash : null;
+
+      // DPDP Sec. 6: only keep contact fields when user explicitly chose Identified mode
+      const studentName = isAnonymous ? null : (String(d.studentName || '').trim().slice(0, 150) || null);
+      const studentEmail = isAnonymous ? null : (String(d.studentEmail || '').trim().slice(0, 254) || null);
+      const studentPhone = isAnonymous ? null : (String(d.studentPhone || '').trim().slice(0, 25) || null);
+
       const fsDoc = {
         trackToken,
         category,
@@ -306,6 +322,10 @@ export default {
         title: String(d.title || 'Student Grievance').trim().slice(0, 250),
         description: String(d.description || '').trim().slice(0, 4000),
         isAnonymous,
+        studentName,
+        studentEmail,
+        studentPhone,
+        secretKeyHash,
         dpdpConsentTimestamp: consentIso
       };
 

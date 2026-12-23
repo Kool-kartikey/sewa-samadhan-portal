@@ -507,6 +507,99 @@ function sanitizeSpreadsheetCell(val) {
 
 const DEFAULT_GOOGLE_SHEET_VIEW_URL = "https://docs.google.com/spreadsheets/d/1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM/preview";
 const DEFAULT_GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyxp-qFbX3cQO1mZDV2FfboqIC69T2Mks_83gsOZw-6d_EJWPQ5fuadqkNaEOzTw-NP/exec";
+const EDGE_GATEWAY_URL = "https://samadhan-edge-gateway.udsc-samadhan.workers.dev";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAG97OVHK6d4YaRew";
+
+/**
+ * Explicit Cloudflare Turnstile Challenge Helper (₹0 Bot Shield)
+ * Mounts a minimal floating verification card only while a challenge runs,
+ * works in both Managed and Invisible widget modes, and never hangs forever.
+ */
+function requestTurnstileToken(action = 'grievance') {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || typeof document === 'undefined' || !TURNSTILE_SITE_KEY) {
+      resolve({ ok: false, reason: 'UNAVAILABLE' });
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      resolve({ ok: false, reason: 'OFFLINE' });
+      return;
+    }
+
+    const existing = document.getElementById('samadhan-turnstile-overlay');
+    if (existing) existing.remove();
+
+    const isHi = state.language === 'hi';
+    const overlay = document.createElement('div');
+    overlay.id = 'samadhan-turnstile-overlay';
+    overlay.className = 'fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4';
+    overlay.innerHTML = `
+      <div class="w-full max-w-sm rounded-2xl border border-emerald-500/30 bg-white dark:bg-zinc-900 p-5 shadow-2xl text-center space-y-3">
+        <div class="text-sm font-bold text-slate-900 dark:text-white">
+          ${isHi ? 'सुरक्षा सत्यापन' : 'Quick Security Verification'}
+        </div>
+        <p class="text-xs text-slate-600 dark:text-zinc-400">
+          ${isHi ? 'स्पैम रोकने के लिए कृपया सत्यापन पूर्ण करें।' : 'Completing bot-protection check before secure dispatch.'}
+        </p>
+        <div id="samadhan-turnstile-mount" class="flex justify-center min-h-[65px] items-center"></div>
+        <button type="button" id="samadhan-turnstile-cancel" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-white underline cursor-pointer">
+          ${isHi ? 'रद्द करें' : 'Cancel'}
+        </button>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    let widgetId = null;
+    let settled = false;
+    const cleanup = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutId);
+      try {
+        if (widgetId !== null && window.turnstile) window.turnstile.remove(widgetId);
+      } catch (e) {}
+      overlay.remove();
+      resolve(result);
+    };
+
+    const timeoutId = setTimeout(() => cleanup({ ok: false, reason: 'TIMEOUT' }), 30000);
+    overlay.querySelector('#samadhan-turnstile-cancel')?.addEventListener('click', () => {
+      cleanup({ ok: false, reason: 'CANCELLED' });
+    });
+
+    const mountWhenReady = (attemptsLeft) => {
+      if (settled) return;
+      if (window.turnstile && typeof window.turnstile.render === 'function') {
+        try {
+          const mountEl = document.getElementById('samadhan-turnstile-mount');
+          if (!mountEl) {
+            cleanup({ ok: false, reason: 'UNAVAILABLE' });
+            return;
+          }
+          const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+          widgetId = window.turnstile.render(mountEl, {
+            sitekey: TURNSTILE_SITE_KEY,
+            action,
+            theme: isDark ? 'dark' : 'light',
+            callback: (token) => cleanup({ ok: true, token }),
+            'error-callback': () => cleanup({ ok: false, reason: 'WIDGET_ERROR' }),
+            'expired-callback': () => cleanup({ ok: false, reason: 'EXPIRED' })
+          });
+        } catch (err) {
+          cleanup({ ok: false, reason: 'RENDER_ERROR' });
+        }
+        return;
+      }
+      if (attemptsLeft <= 0) {
+        cleanup({ ok: false, reason: 'SCRIPT_BLOCKED' });
+        return;
+      }
+      setTimeout(() => mountWhenReady(attemptsLeft - 1), 150);
+    };
+
+    mountWhenReady(40); // Up to 6s wait for async Turnstile script
+  });
+}
 
 function getGoogleSheetViewUrl() {
   return localStorage.getItem('samadhan_google_sheet_view_url') || DEFAULT_GOOGLE_SHEET_VIEW_URL;
@@ -1056,24 +1149,26 @@ async function syncGrievanceToGoogleSheet(g) {
     console.warn("Transparency ledger mirror error:", e);
   }
 
-  // 2. Dispatch to live Google Sheet Apps Script webhook (if configured)
-  const webhookUrl = getGoogleSheetWebhookUrl();
+  // 2. Direct browser dispatch to Google Sheet webhook is disabled when Edge Gateway is active
   let dispatchPromise = Promise.resolve({ dispatched: false });
-  if (webhookUrl && typeof fetch !== 'undefined') {
-    try {
-      dispatchPromise = fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-        .then(() => ({ dispatched: true }))
-        .catch(err => {
-          console.warn("Google Sheet sync dispatch error:", err);
-          return { dispatched: false };
-        });
-    } catch (err) {
-      console.warn("Google Sheet sync warning:", err);
+  if (!EDGE_GATEWAY_URL) {
+    const webhookUrl = getGoogleSheetWebhookUrl();
+    if (webhookUrl && typeof fetch !== 'undefined') {
+      try {
+        dispatchPromise = fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+          .then(() => ({ dispatched: true }))
+          .catch(err => {
+            console.warn("Google Sheet sync dispatch error:", err);
+            return { dispatched: false };
+          });
+      } catch (err) {
+        console.warn("Google Sheet sync warning:", err);
+      }
     }
   }
 
@@ -2764,16 +2859,75 @@ window.submitGrievanceWizard = async function() {
     communicationThread: []
   };
 
+  // Route grievance submission through Cloudflare Worker Edge Gateway (Turnstile + DPDP)
+  const dispatchViaEdgeGateway = async (g, turnstileToken, hashPromiseRef) => {
+    const secretKeyHash = await hashPromiseRef;
+    const isAnon = Boolean(g.isAnonymous);
+    const nowIST = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const slaDeadlineIST = g.slaDeadline ? new Date(g.slaDeadline).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '';
+
+    const resp = await fetch(`${EDGE_GATEWAY_URL}/v1/grievance`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        turnstileToken,
+        trackToken: g.trackToken,
+        category: g.category,
+        department: g.department,
+        severity: g.severity,
+        title: g.title,
+        description: g.description,
+        isAnonymous: isAnon,
+        studentName: isAnon ? null : g.studentName,
+        studentEmail: isAnon ? null : g.studentEmail,
+        studentPhone: isAnon ? null : g.studentPhone,
+        secretKeyHash: secretKeyHash || null,
+        dpdpConsent: true,
+        dpdpConsentTimestamp: g.dpdpConsentTimestamp,
+        timestamp: nowIST,
+        slaDeadline: slaDeadlineIST
+      })
+    });
+    const out = await resp.json().catch(() => ({}));
+    return {
+      dispatched: Boolean(resp.ok && (out.sheetSynced || out.vaulted)),
+      vaulted: Boolean(resp.ok && out.vaulted),
+      status: resp.status,
+      code: out.code || null
+    };
+  };
+
+  let turnstileResult = { ok: false, reason: 'OFFLINE' };
+  const isOnlineNow = !(typeof navigator !== 'undefined' && navigator.onLine === false);
+  if (EDGE_GATEWAY_URL && isOnlineNow) {
+    turnstileResult = await requestTurnstileToken('grievance');
+    if (!turnstileResult.ok) {
+      state.lastSubmitAt = 0; // Allow immediate retry after cancelled/failed verification
+      state.formError = state.language === 'hi'
+        ? 'सुरक्षा सत्यापन पूर्ण नहीं हो सका। कृपया पुनः प्रयास करें।'
+        : 'Security verification could not be completed. Please try again.';
+      renderApp();
+      return;
+    }
+  }
+
   const hashPromise = computeSha256Hex(trackingSecret)
     .then(hashHex => {
       repo.update(ticketId, item => ({ ...item, secretKeyHash: hashHex }));
+      return hashHex;
     })
-    .catch(() => {});
+    .catch(() => null);
 
   repo.add({ ...newGrievance, receiptSecretPreview: trackingSecret.slice(0, 16), filedLocally: true });
   const sheetPayload = syncGrievanceToGoogleSheet(newGrievance);
-  const sheetPromise = sheetPayload?._dispatchPromise || Promise.resolve({ dispatched: false });
-  const vaultPromise = syncAdminContextVault(newGrievance);
+  const edgePromise = (EDGE_GATEWAY_URL && turnstileResult.ok)
+    ? dispatchViaEdgeGateway(newGrievance, turnstileResult.token, hashPromise).catch(err => {
+        console.warn('Edge gateway dispatch warning:', err);
+        return { dispatched: false, vaulted: false };
+      })
+    : null;
+  const sheetPromise = edgePromise || (sheetPayload?._dispatchPromise || Promise.resolve({ dispatched: false }));
+  const vaultPromise = edgePromise || syncAdminContextVault(newGrievance);
   clearSavedDraft();
 
   state.lastSubmittedGrievance = newGrievance;
@@ -3280,29 +3434,45 @@ window.setFeedbackFocusArea = function(areaId) {
   });
 };
 
-function syncFeedbackToGoogleSheet(record) {
+function syncFeedbackToGoogleSheet(record, turnstileToken = null) {
   try {
     const existing = JSON.parse(localStorage.getItem('samadhan_portal_feedback_log') || '[]');
     existing.unshift(record);
     localStorage.setItem('samadhan_portal_feedback_log', JSON.stringify(existing.slice(0, 25)));
   } catch (e) {}
 
-  const webhookUrl = getGoogleSheetWebhookUrl();
-  if (webhookUrl && typeof fetch !== 'undefined') {
-    try {
-      fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(record)
-      }).catch(err => console.warn('Feedback sync warning:', err));
-    } catch (err) {
-      console.warn('Feedback sync dispatch error:', err);
+  if (EDGE_GATEWAY_URL && turnstileToken && typeof fetch !== 'undefined') {
+    return fetch(`${EDGE_GATEWAY_URL}/v1/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...record, turnstileToken })
+    })
+      .then(res => res.ok)
+      .catch(err => {
+        console.warn('Feedback edge sync warning:', err);
+        return false;
+      });
+  }
+
+  if (!EDGE_GATEWAY_URL) {
+    const webhookUrl = getGoogleSheetWebhookUrl();
+    if (webhookUrl && typeof fetch !== 'undefined') {
+      try {
+        fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        }).catch(err => console.warn('Feedback sync warning:', err));
+      } catch (err) {
+        console.warn('Feedback sync dispatch error:', err);
+      }
     }
   }
+  return Promise.resolve(false);
 }
 
-window.submitPortalFeedback = function() {
+window.submitPortalFeedback = async function() {
   syncFeedbackInputsToState();
   state.feedbackError = null;
 
@@ -3320,6 +3490,20 @@ window.submitPortalFeedback = function() {
     renderApp();
     return;
   }
+
+  let turnstileToken = null;
+  if (EDGE_GATEWAY_URL && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    const ts = await requestTurnstileToken('feedback');
+    if (!ts.ok) {
+      state.feedbackError = state.language === 'hi'
+        ? 'सुरक्षा सत्यापन पूर्ण नहीं हो सका। कृपया पुनः प्रयास करें।'
+        : 'Security verification could not be completed. Please try again.';
+      renderApp();
+      return;
+    }
+    turnstileToken = ts.token;
+  }
+
   state.lastFeedbackAt = nowMs;
   try {
     localStorage.setItem('samadhan_last_feedback_at', String(nowMs));
@@ -3342,7 +3526,7 @@ window.submitPortalFeedback = function() {
     context: sanitizeSpreadsheetCell(`${viewportTag} • ${langTag} • ${state.activeTab}${sourceSuffix}`)
   };
 
-  syncFeedbackToGoogleSheet(payload);
+  syncFeedbackToGoogleSheet(payload, turnstileToken);
 
   state.feedbackSubmittedRecord = payload;
   state.feedbackUiRating = 0;

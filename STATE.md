@@ -1,12 +1,12 @@
 # SEWA SAMADHAN Portal — State Checkpoint
 
 - **App & Scope**: SEWA SAMADHAN Portal & Executive Cockpit (`SEWA Samadhan Portal/`)
-- **Release & Project**: `v6.6.4` + Option B hardening live (Firebase: `udsc-samadhan-2026`, Firestore DB: `(default)` / `nam5` / Standard / Native / Spark)
+- **Release & Project**: `v6.7.0` Option C Cutover COMPLETE & LIVE (Firebase: `udsc-samadhan-2026`, Firestore: `(default)` / `nam5` / Spark)
 - **Live URLs**: `https://udsc-samadhan-portal.web.app`, `https://sewa-samadhan-portal.web.app`, `https://udsc-samadhan-2026.web.app` (plus `/admin`)
-- **Apps Script Webhook**: `https://script.google.com/macros/s/AKfycbyxp-qFbX3cQO1mZDV2FfboqIC69T2Mks_83gsOZw-6d_EJWPQ5fuadqkNaEOzTw-NP/exec` (republished New Version; `status: "online"`, `intakePaused: false`, Pause/Resume menu verified)
-- **Public Sheet**: `https://docs.google.com/spreadsheets/d/1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM/edit` (`Portal_Feedback` tab active)
-- **Last Deployed Status**: Base commit `334efbd` + uncommitted Option B hardening deployed live to all 3 Hosting sites (`263 → 11` exact public files; `.git/`, `STATE.md`, `.gs`, `.rules`, `edge-gateway/` verified blocked; `Referrer-Policy` & `Permissions-Policy` live)
-- **Verification**: `node test-suite.js` (`41 / 41 TESTS PASSED`), `node --check edge-gateway/src/index.js`, JSON + GAS syntax OK; live curl verified headers & zero leaked files
-- **Recent Changes (this session)**: `firebase.json` (ignore `.git/**`, `.firebase/**`, `.gitignore`, `**/.*/**`, `STATE.md`, `google-sheets-sync.gs`, `firestore.samadhan.rules`, `edge-gateway/**` + security headers), `admin.js:1694` (`escapeHtml(searchQuery)`), `app.js` (humane EN/HI `good_faith_note`), `google-sheets-sync.gs` (`withScriptLock_`, `INTAKE_PAUSED` kill-switch, optional `verifyGatewaySecret_`), `edge-gateway/` (`wrangler.toml`, `src/index.js` scaffold)
-- **Security Status**: P0 `.git/` leak, P0 exposed internal files, P1 headers, P1 `admin.js:1694` XSS, P1 non-atomic `CacheService` all **FIXED & LIVE**; P0 unauthenticated Firestore `create` flood remains until Option C Worker cutover
-- **Open TODOs**: Option C cutover (Step 1: create Cloudflare Turnstile widget + Firebase SA key + deploy `edge-gateway/` with 5 `wrangler` secrets → wire `app.js` → set `GATEWAY_SECRET` & rotate `/exec` → flip `allow create: if false;`); commit & push local hardening changes; POSH/ICC & Anti-Ragging SOP + handover custodian; purge test rows & signed-in `/admin` check
+- **Edge Gateway**: `https://samadhan-edge-gateway.udsc-samadhan.workers.dev` (Turnstile site key `0x4AAAAAAG97OVHK6d4YaRew`; 5 Wrangler secrets set; re-deployed by user)
+- **Apps Script Webhook**: `https://script.google.com/macros/s/AKfycbyxp-qFbX3cQO1mZDV2FfboqIC69T2Mks_83gsOZw-6d_EJWPQ5fuadqkNaEOzTw-NP/exec` (`GATEWAY_SECRET` set in Script Properties; Public Sheet: `1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM`)
+- **Last Deployed Status**: `v6.7.0` live on all 3 Hosting sites (`11` public files each), Cloudflare Worker, and Firestore rules (`allow create: if false;` released)
+- **Verification**: `node --check app.js`, `node --check edge-gateway/src/index.js`, `node test-suite.js` (`41 / 41 TESTS PASSED`), live smoke tests confirmed (`UDSC-2026-GEN-FG2MS3`, `FB-2026-SGBZZ7`)
+- **Recent Changes (this session)**: `edge-gateway/src/index.js` (DPDP-compliant Identified contact fields saved to private Firestore ONLY + `secretKeyHash`, Anonymous strictly `null`, Sheets redacted), `index.html` (Turnstile explicit API + `app.js?v=6.7.0`), `app.js` (`requestTurnstileToken()`, grievance & feedback routed via Worker), `firestore.samadhan.rules` (`allow create: if false;` deployed live to `udsc-samadhan-2026`)
+- **Security Status**: P0 `.git/` leak, internal files, headers, XSS, `LockService` **FIXED & LIVE**; Turnstile + Worker + `GATEWAY_SECRET` **LIVE**; P0 unauthenticated Firestore `create` rule **CLOSED & LIVE**
+- **Open TODOs**: Purge smoke-test rows (`UDSC-2026-GEN-FG2MS3` in Firestore + Sheet, `FB-2026-SGBZZ7` in Sheet feedback tab) & POSH/ICC SOP handover
