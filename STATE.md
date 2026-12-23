@@ -9,4 +9,4 @@
 - **Verification**: `node --check app.js`, `node test-suite.js` (`41 / 41 TESTS PASSED`), Hosting deploy verified on all 3 sites
 - **Recent Changes (this session)**: `app.js` (`POSH_DIRECT_REDIRECT_ONLY = true` phased launch guard directing `HARASSMENT_RAGGING` to official DU Proctor/UDSC contacts and disabling step/submit), `index.html` (`app.js?v=6.7.1`)
 - **Security Status**: P0 `.git/` leak, internal files, headers, XSS, `LockService` **FIXED & LIVE**; Turnstile + Worker + `GATEWAY_SECRET` **LIVE**; P0 unauthenticated Firestore `create` rule **CLOSED & LIVE**
-- **Open TODOs**: Smoke-test rows purged (`UDSC-2026-GEN-FG2MS3` & `FB-2026-SGBZZ7`); obtain institutional email/wet-ink sign-off on `docs/POSH_ICC_SOP.md`, then flip `POSH_DIRECT_REDIRECT_ONLY = false` if ICC approves intake
+- **Open TODOs**: PUBLICLY LAUNCHED 2026-12-23 via `studentsunion@south.du.ac.in` (`v6.7.1`, `POSH_DIRECT_REDIRECT_ONLY = true`); monitor first live tickets & `Portal_Feedback`; ICC sign-off on `docs/POSH_ICC_SOP.md` deferred — keep redirect-only unless ICC approves intake in writing
