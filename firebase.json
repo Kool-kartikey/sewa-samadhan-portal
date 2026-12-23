@@ -19,7 +19,8 @@
         "google-sheets-sync.gs",
         "firestore.samadhan.rules",
         "edge-gateway/**",
-        "tools/**"
+        "tools/**",
+        "docs/**"
       ],
       "rewrites": [
         {
@@ -76,7 +77,8 @@
         "google-sheets-sync.gs",
         "firestore.samadhan.rules",
         "edge-gateway/**",
-        "tools/**"
+        "tools/**",
+        "docs/**"
       ],
       "rewrites": [
         {
@@ -133,7 +135,8 @@
         "google-sheets-sync.gs",
         "firestore.samadhan.rules",
         "edge-gateway/**",
-        "tools/**"
+        "tools/**",
+        "docs/**"
       ],
       "rewrites": [
         {
