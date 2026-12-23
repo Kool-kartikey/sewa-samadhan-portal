@@ -3,6 +3,7 @@
 
 > **SAMADHAN:** *Student Advocacy, Monitoring, Analytics and Digital Heeding of All Needs*  
 > **Parent Initiative:** **Project S.E.W.A.** (*Systematically Eliminating Worrisome Anomalies*)  
+> **Portfolio & Interactive Demo:** [kartikey-sewa.web.app](https://kartikey-sewa.web.app/) • [Project S.E.W.A.](https://kartikey-sewa.web.app/sewa) • [Privacy Demo](https://kartikey-sewa.web.app/demos?lab=privacy)  
 > **Current Codebase Release:** `v6.6.3` (commit `e79cb93` on `main`)  
 > **Stack:** Zero-build Vanilla ES6+, HTML5, CSS3, Tailwind Play CDN, Firebase Auth (v10 compat) + Firestore REST API v1, Google Apps Script  
 > **Target Cost Tier:** Firebase Spark (₹0 free tier) + Google Sheets  
