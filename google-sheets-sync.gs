@@ -369,6 +369,39 @@ function sanitizeSpreadsheetCell(val) {
 }
 
 /**
+ * Scrubs emails, phone numbers, and URLs from free-text fields before writing
+ * to publicly viewable Google Sheet tabs (anti-doxxing & DPDP minimization).
+ */
+function redactPiiFromPublicText_(val) {
+  if (val === null || val === undefined) return "";
+  return String(val)
+    .replace(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, "[email-redacted]")
+    .replace(/(?:\+?91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5}\b/g, "[phone-redacted]")
+    .replace(/\b\d{3}[\s\-]?\d{3}[\s\-]?\d{4}\b/g, "[phone-redacted]")
+    .replace(/https?:\/\/\S+/gi, "[link-redacted]");
+}
+
+/**
+ * Soft script-wide rate limiter using CacheService to blunt automated spam floods
+ * without blocking legitimate campus bursts.
+ */
+function checkPublicRateLimit_(bucket, maxPerMinute) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var minuteSlot = Math.floor(Date.now() / 60000);
+    var key = "rl_" + bucket + "_" + minuteSlot;
+    var current = Number(cache.get(key) || "0");
+    if (current >= maxPerMinute) {
+      return false;
+    }
+    cache.put(key, String(current + 1), 120);
+    return true;
+  } catch (e) {
+    return true;
+  }
+}
+
+/**
  * Verifies a Firebase Auth ID Token directly against Google Identity Platform
  * Ensures only verified, authorized UDSC Union Executives can modify grievance status/notes.
  */
@@ -439,6 +472,13 @@ function doPost(e) {
 
     // Anonymous Portal UI/UX Feedback & Feature Wishlist (Separate "Portal_Feedback" Tab)
     if (data.action === "submitFeedback") {
+      if (!checkPublicRateLimit_("feedback", 20)) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "error",
+          message: "Rate limit exceeded. Please try again in a minute."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
       var uiRating = Math.round(Number(data.uiRating));
       var uxRating = Math.round(Number(data.uxRating));
       if (isNaN(uiRating) || uiRating < 1 || uiRating > 5 || isNaN(uxRating) || uxRating < 1 || uxRating > 5) {
@@ -454,9 +494,9 @@ function doPost(e) {
         rawFeedbackId = "FB-2026-" + Utilities.getUuid().replace(/-/g, "").slice(0, 6).toUpperCase();
       }
 
-      var focusArea = sanitizeSpreadsheetCell(String(data.focusArea || "General UI/UX").trim().substring(0, 80));
-      var uiNotes = sanitizeSpreadsheetCell(String(data.uiFeedback || "").trim().substring(0, 1000) || "No written UI/UX remarks provided.");
-      var featureWishlist = sanitizeSpreadsheetCell(String(data.featureWishlist || "").trim().substring(0, 1000) || "None specified.");
+      var focusArea = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.focusArea || "General UI/UX").trim().substring(0, 80)));
+      var uiNotes = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.uiFeedback || "").trim().substring(0, 1000) || "No written UI/UX remarks provided."));
+      var featureWishlist = redactPiiFromPublicText_(sanitizeSpreadsheetCell(String(data.featureWishlist || "").trim().substring(0, 1000) || "None specified."));
       var portalContext = sanitizeSpreadsheetCell(String(data.context || "Web • EN").trim().substring(0, 120));
       var feedbackTimeIST = sanitizeSpreadsheetCell(data.timestamp || new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }));
 
@@ -591,7 +631,14 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
     
-    // Strict Validation: Tracking Token format & duplicate-token guard for public intake submission
+    // Strict Validation: Rate limit, Tracking Token format & duplicate-token guard for public intake submission
+    if (!checkPublicRateLimit_("intake", 25)) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        message: "High traffic detected. Please wait a minute and retry."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     var rawToken = String(data.trackToken || "").trim().toUpperCase();
     if (!/^UDSC-2026-[A-Z]{3,12}-(?:\d{3}|[0-9A-Z]{6,10})$/.test(rawToken)) {
       return ContentService.createTextOutput(JSON.stringify({
@@ -623,7 +670,7 @@ function doPost(e) {
     var privacyLabel = isAnon ? "ANONYMOUS (WHISTLEBLOWER SHIELD)" : "IDENTIFIED (PRIVATE CONF. SHIELDED)";
     var publicTitle = safeCategory === "HARASSMENT_RAGGING"
       ? "Confidential Safety / POSH Matter (Details Shielded)"
-      : sanitizeSpreadsheetCell(String(data.title || "Student Grievance").substring(0, 120));
+      : "Public Grievance — " + safeCategory + " (Details Shielded)";
     var publicDesc = "[CONFIDENTIAL_TESTIMONY_WITHHELD_PUBLICLY]";
 
     var row = [
@@ -679,9 +726,10 @@ function doPost(e) {
     })).setMimeType(ContentService.MimeType.JSON);
     
   } catch (err) {
+    Logger.log("doPost error: " + err.toString());
     return ContentService.createTextOutput(JSON.stringify({
       status: "error",
-      message: err.toString()
+      message: "Unable to process request due to an internal error."
     })).setMimeType(ContentService.MimeType.JSON);
   }
 }

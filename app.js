@@ -1022,10 +1022,11 @@ async function syncGrievanceToGoogleSheet(g) {
 
   // Strict DPDP Act 2023 Public Transparency Ledger Boundary:
   // Because the public Google Sheet is world-readable in View-Only mode, personal identifiers
-  // (studentName/Email/Phone) and detailed grievance testimonies MUST NEVER enter the public ledger.
-  const safePublicTitle = g.category === 'HARASSMENT_RAGGING'
+  // (studentName/Email/Phone), raw student titles, and detailed testimonies MUST NEVER enter the public ledger.
+  const safeCatLabel = sanitizeSpreadsheetCell(String(g.category || 'OTHER').trim().toUpperCase());
+  const safePublicTitle = safeCatLabel === 'HARASSMENT_RAGGING'
     ? 'Confidential Safety / POSH Matter (Details Shielded)'
-    : sanitizeSpreadsheetCell(String(g.title || 'Student Grievance').substring(0, 120));
+    : `Public Grievance — ${safeCatLabel} (Details Shielded)`;
 
   const payload = {
     timestamp: sanitizeSpreadsheetCell(nowIST),
