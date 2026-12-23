@@ -59,6 +59,9 @@ const CATEGORIES = {
   OTHER: { id: 'OTHER', iconName: 'file', label: 'General / Other Grievances', hi: 'सामान्य / अन्य समस्याएं' }
 };
 
+// Phased launch guard: set to false only after ICC signs docs/POSH_ICC_SOP.md
+const POSH_DIRECT_REDIRECT_ONLY = true;
+
 const UDSC_DEPARTMENTS = [
   { id: 'South Campus Central Library', en: 'South Campus Central Library', hi: 'दक्षिण परिसर केंद्रीय पुस्तकालय' },
   { id: 'Department of Biochemistry', en: 'Department of Biochemistry', hi: 'जैव रसायन विभाग' },
@@ -1760,11 +1763,31 @@ function renderWizardStep1() {
       </div>
 
       <div class="flex justify-end pt-3 sm:pt-4 border-t border-slate-300 dark:border-white/15">
-        <button type="button" onclick="goToStep(2)" class="btn btn-primary w-full sm:w-auto">
+        <button type="button" onclick="goToStep(2)" ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? 'disabled aria-disabled="true"' : ''} class="btn btn-primary w-full sm:w-auto ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? 'opacity-50 cursor-not-allowed' : ''}">
           <span>${t('step_1_next')}</span>
           ${iconSvg('arrowRight', 'w-4 h-4')}
         </button>
       </div>
+      ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? `
+        <div role="alert" class="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 p-3.5 sm:p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-100 space-y-2">
+          <p class="font-bold">
+            ${state.language === 'hi'
+              ? 'महत्वपूर्ण सूचना: एंटी-रैगिंग, POSH एवं सुरक्षा शिकायतें सीधे विश्वविद्यालय के वैधानिक प्राधिकरण को भेजें'
+              : 'Direct Statutory Reporting Required for Anti-Ragging, POSH & Safety'}
+          </p>
+          <p class="text-amber-900 dark:text-amber-200/90 leading-relaxed">
+            ${state.language === 'hi'
+              ? 'औपचारिक ICC हैंडओवर स्वीकृति लंबित होने के कारण यह छात्र संघ पोर्टल वर्तमान में इस श्रेणी की शिकायतें एकत्र या संग्रहित नहीं करता है। कृपया सीधे नीचे दिए गए आधिकारिक विश्वविद्यालय संपर्कों पर संपर्क करें:'
+              : 'While formal Students’ Union–ICC handover approval is pending, this portal does not collect or store submissions under this category. Please contact the University’s statutory authorities directly:'}
+          </p>
+          <ul class="space-y-1 font-mono text-[11px] sm:text-xs">
+            <li>• ${state.language === 'hi' ? 'विश्वविद्यालय प्रॉक्टर' : 'University Proctor'}: <a href="mailto:proctor@du.ac.in" class="underline font-semibold">proctor@du.ac.in</a></li>
+            <li>• ${state.language === 'hi' ? 'दक्षिण परिसर प्रॉक्टोरियल बोर्ड' : 'South Campus Proctorial Board'}: <a href="mailto:krao@south.du.ac.in" class="underline font-semibold">krao@south.du.ac.in</a></li>
+            <li>• ${state.language === 'hi' ? 'निदेशक, UDSC' : 'Director, UDSC'}: <a href="mailto:dir_udsc@du.ac.in" class="underline font-semibold">dir_udsc@du.ac.in</a></li>
+            <li>• <a href="https://www.du.ac.in/index.php?page=proctor" target="_blank" rel="noopener noreferrer" class="underline font-semibold">${state.language === 'hi' ? 'आधिकारिक DU प्रॉक्टर निर्देशिका' : 'Official DU Proctor Directory'}</a></li>
+          </ul>
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -2585,6 +2608,14 @@ window.goToStep = function(stepNum, skipHistory = false) {
     renderApp();
     return;
   }
+  if (stepNum >= 2 && POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING') {
+    state.formError = state.language === 'hi'
+      ? "कृपया एंटी-रैगिंग, POSH एवं सुरक्षा मामलों के लिए सीधे ऊपर दिए गए आधिकारिक विश्वविद्यालय संपर्कों का उपयोग करें।"
+      : "Please report Anti-Ragging, POSH & Safety matters directly to the official University contacts shown above.";
+    state.wizardStep = 1;
+    renderApp();
+    return;
+  }
   if (stepNum === 3) {
     const title = (state.draftTitle || '').trim();
     const desc = (state.draftDesc || '').trim();
@@ -2799,6 +2830,14 @@ window.skipSubmissionSignalOverlay = function() {
 
 window.submitGrievanceWizard = async function() {
   state.formError = null;
+  if (POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING') {
+    state.formError = state.language === 'hi'
+      ? "कृपया एंटी-रैगिंग, POSH एवं सुरक्षा मामलों के लिए सीधे आधिकारिक विश्वविद्यालय संपर्कों का उपयोग करें।"
+      : "This portal does not accept Anti-Ragging, POSH & Safety submissions until ICC approval is complete.";
+    state.wizardStep = 1;
+    renderApp();
+    return;
+  }
   const consentChecked = document.getElementById('consentCheckbox')?.checked;
   if (!consentChecked) {
     state.formError = state.language === 'hi'
