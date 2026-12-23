@@ -1273,15 +1273,17 @@ function renderApp() {
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 lg:gap-4">
         
         <!-- Left: Brand Identity (min-w-0 on narrow screens, shrink-0 on desktop lg+ so full subtitle never truncates) -->
-        <button type="button" onclick="navigateTab('register')" class="flex items-center gap-2 sm:gap-2.5 text-left cursor-pointer select-none bg-transparent border-0 p-1 -ml-1 rounded-xl min-h-[44px] min-w-0 flex-1 lg:flex-none lg:shrink-0">
-          <span class="sm:hidden sewa-symbol-tile w-8 h-8 rounded-xl p-1 flex-shrink-0">
-            <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
-          </span>
-          <span class="hidden sm:inline-flex items-center flex-shrink-0">
-            <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-7 lg:h-8 w-auto" />
-            <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-7 lg:h-8 w-auto" />
-          </span>
-          <div class="min-w-0 flex-1 lg:flex-none">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 lg:flex-none lg:shrink-0">
+          <a href="https://kartikey-sewa.web.app/sewa" target="_blank" rel="noopener noreferrer" aria-label="Also featured on Project S.E.W.A." title="Visit Project S.E.W.A." class="flex items-center flex-shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+            <span class="sm:hidden sewa-symbol-tile w-8 h-8 rounded-xl p-1 flex-shrink-0">
+              <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
+            </span>
+            <span class="hidden sm:inline-flex items-center flex-shrink-0">
+              <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-7 lg:h-8 w-auto" />
+              <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-7 lg:h-8 w-auto" />
+            </span>
+          </a>
+          <button type="button" onclick="navigateTab('register')" class="text-left cursor-pointer select-none bg-transparent border-0 p-1 -ml-1 rounded-xl min-h-[44px] min-w-0 flex-1 lg:flex-none flex flex-col justify-center">
             <div class="flex items-center gap-1.5 sm:gap-2">
               <span class="text-sm sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none font-display truncate lg:overflow-visible">
                 ${t('brand_title')}
@@ -1295,8 +1297,8 @@ function renderApp() {
               <span class="sm:hidden md:inline lg:hidden">${t('brand_sub_mobile')}</span>
               <span class="hidden sm:inline md:hidden lg:inline">${t('brand_sub')}</span>
             </p>
-          </div>
-        </button>
+          </button>
+        </div>
 
         <!-- Center (Desktop md+): Segmented Pill Navigation -->
         <nav class="hidden md:inline-flex nav-pill-group flex-shrink-0" aria-label="Primary navigation">
