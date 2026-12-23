@@ -815,6 +815,32 @@ input.tracking-input::placeholder {
   justify-content: center;
 }
 
+/* Project S.E.W.A. Mode-Wise Header Logos (zero-flash CSS theme switching) */
+.sewa-logo-light {
+  display: block;
+}
+.sewa-logo-dark {
+  display: none;
+}
+[data-theme="dark"] .sewa-logo-light {
+  display: none;
+}
+[data-theme="dark"] .sewa-logo-dark {
+  display: block;
+}
+.sewa-symbol-tile {
+  background: #fff8ed;
+  border: 1px solid rgba(16, 27, 50, 0.16);
+  box-shadow: 0 2px 8px rgba(16, 27, 50, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-theme="dark"] .sewa-symbol-tile {
+  background: #fff8ed;
+  border-color: rgba(255, 248, 237, 0.35);
+}
+
 /* Toast Notification (Instagram/YouTube Live Status Feedback) */
 .samadhan-toast {
   position: fixed;

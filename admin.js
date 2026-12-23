@@ -1148,9 +1148,15 @@ function renderAdminSignIn(root) {
     <header class="bg-[#0f0f11]/90 backdrop-blur-md border-b border-white/10 text-white shadow-sm sticky top-0 z-50">
       <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <div class="w-9 h-9 flex-shrink-0 brand-crest-box rounded-xl p-1 shadow-md">
-            ${getTrustCubeSvg("w-full h-full")}
-          </div>
+          <a href="https://kartikey-sewa.web.app/sewa" target="_blank" rel="noopener noreferrer" aria-label="Also featured on Project S.E.W.A." class="flex items-center flex-shrink-0">
+            <span class="sm:hidden sewa-symbol-tile w-9 h-9 rounded-xl p-1">
+              <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
+            </span>
+            <span class="hidden sm:inline-flex items-center">
+              <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-8 w-auto" />
+              <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-8 w-auto" />
+            </span>
+          </a>
           <div class="min-w-0">
             <span class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5 font-display truncate">
               SEWA SAMADHAN Portal
@@ -1419,11 +1425,17 @@ function renderAdminCockpit(root, session) {
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         
         <!-- Left: Brand Crest & Title -->
-        <div class="flex items-center gap-3">
-          <div class="brand-crest-box w-10 h-10 rounded-xl p-1.5 flex items-center justify-center shadow-md flex-shrink-0 border border-emerald-400/60">
-            ${getTrustCubeSvg("w-full h-full drop-shadow-sm")}
-          </div>
-          <div>
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <a href="https://kartikey-sewa.web.app/sewa" target="_blank" rel="noopener noreferrer" aria-label="Also featured on Project S.E.W.A." class="flex items-center flex-shrink-0">
+            <span class="sm:hidden sewa-symbol-tile w-9 h-9 rounded-xl p-1">
+              <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
+            </span>
+            <span class="hidden sm:inline-flex items-center">
+              <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-8 w-auto" />
+              <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-8 w-auto" />
+            </span>
+          </a>
+          <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white font-display">UNION EXECUTIVE COCKPIT</h1>
               <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">

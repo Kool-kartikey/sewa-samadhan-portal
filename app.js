@@ -1274,9 +1274,13 @@ function renderApp() {
         
         <!-- Left: Brand Identity (min-w-0 on narrow screens, shrink-0 on desktop lg+ so full subtitle never truncates) -->
         <button type="button" onclick="navigateTab('register')" class="flex items-center gap-2 sm:gap-2.5 text-left cursor-pointer select-none bg-transparent border-0 p-1 -ml-1 rounded-xl min-h-[44px] min-w-0 flex-1 lg:flex-none lg:shrink-0">
-          <div class="brand-crest-box w-8 h-8 sm:w-9 sm:h-9 rounded-xl p-1.5 flex items-center justify-center flex-shrink-0">
-            ${getTrustCubeSvg("w-full h-full")}
-          </div>
+          <span class="sm:hidden sewa-symbol-tile w-8 h-8 rounded-xl p-1 flex-shrink-0">
+            <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
+          </span>
+          <span class="hidden sm:inline-flex items-center flex-shrink-0">
+            <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-7 lg:h-8 w-auto" />
+            <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-7 lg:h-8 w-auto" />
+          </span>
           <div class="min-w-0 flex-1 lg:flex-none">
             <div class="flex items-center gap-1.5 sm:gap-2">
               <span class="text-sm sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none font-display truncate lg:overflow-visible">

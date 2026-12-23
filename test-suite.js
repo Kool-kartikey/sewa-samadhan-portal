@@ -827,7 +827,7 @@ it('Executive Sign-In Welcome Animation (v6.6.0): 20-language non-repeating deck
   assert.ok(!adminSrc.includes("user.displayName || profile?.name"), 'handleGoogleSignIn must not reference out-of-scope profile variable');
   // 4. CSS + cache-buster
   assert.ok(cssSrc.includes('.exec-welcome-overlay') && cssSrc.includes('@keyframes execGreetReveal') && cssSrc.includes('.exec-voice-pill.is-speaking'), 'styles.css must define kinetic executive welcome animations and live voice waveform');
-  assert.ok(adminHtml.includes('styles.css?v=6.6.0') && adminHtml.includes('admin.js?v=6.6.0'), 'admin.html must bust cache to v=6.6.0');
+  assert.ok(adminHtml.includes('styles.css?v=6.6.1') && adminHtml.includes('admin.js?v=6.6.1'), 'admin.html must bust cache to v=6.6.1');
 });
 
 // ----------------------------------------------------------------------------
