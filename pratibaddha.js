@@ -119,8 +119,8 @@
           '• **Head of Department:** Prof. Sanjeev Singh',
           '• **Established:** 1997 (University of Delhi South Campus, Benito Juarez Road, New Delhi – 110021)',
           '• **Programmes:** M.Sc. (Informatics) & Ph.D.',
-          '• **Contact:** iicoffice@south.du.ac.in | Tel: 011-24157397 (9 am – 5 pm)',
-          '• **Committees:** Anti-Ragging, Sexual Harassment / ICC, Student Grievance, Anti-Smoking & Caste Discrimination committees'
+          '• **Contact (Department Office Only):** iicoffice@south.du.ac.in | Tel: 011-24157397 (9 am – 5 pm)',
+          '• **Important Note:** IIC is the Informatics department — it is **not** the University Internal Complaints Committee (ICC / POSH). For Anti-Ragging, POSH & Safety reporting, contact **proctor@du.ac.in**, **krao@south.du.ac.in**, or **dir_udsc@du.ac.in**.'
         ].join('\n'),
         sourceLabel: 'Official IIC Portal (iic.du.ac.in / iic.ac.in)',
         sourceUrl: 'https://iic.du.ac.in/'
@@ -131,8 +131,8 @@
           '• **विभागाध्यक्ष (HOD):** प्रो. संजीव सिंह',
           '• **स्थापना:** 1997 (बेनिटो जुआरेज़ मार्ग, दक्षिण दिल्ली परिसर, नई दिल्ली – 110021)',
           '• **पाठ्यक्रम:** M.Sc. (Informatics) एवं Ph.D.',
-          '• **संपर्क:** iicoffice@south.du.ac.in | फ़ोन: 011-24157397 (सुबह 9 से शाम 5 बजे)',
-          '• **समितियां:** एंटी-रैगिंग, आंतरिक शिकायत (ICC), छात्र शिकायत एवं भेदभाव निवारण समितियां'
+          '• **संपर्क (केवल विभाग कार्यालय):** iicoffice@south.du.ac.in | फ़ोन: 011-24157397 (सुबह 9 से शाम 5 बजे)',
+          '• **महत्वपूर्ण सूचना:** IIC इन्फॉर्मेटिक्स विभाग है — यह विश्वविद्यालय की आंतरिक शिकायत समिति (**ICC / POSH**) **नहीं** है। एंटी-रैगिंग, POSH एवं सुरक्षा शिकायतें सीधे **proctor@du.ac.in**, **krao@south.du.ac.in**, या **dir_udsc@du.ac.in** पर भेजें।'
         ].join('\n'),
         sourceLabel: 'आधिकारिक IIC पोर्टल (iic.du.ac.in)',
         sourceUrl: 'https://iic.du.ac.in/'
@@ -164,26 +164,28 @@
       }
     },
     portal_guide: {
-      keywords: ['how to file', 'lodge grievance', 'submit complaint', 'anonymous', 'dpdp', 'erasure', 'sla', 'timeline', 'कैसे दर्ज', 'शिकायत कैसे', 'गुमनाम', 'अधिकार'],
+      keywords: ['how to file', 'lodge grievance', 'submit complaint', 'anonymous', 'dpdp', 'erasure', 'sla', 'timeline', 'posh', 'icc', 'ragging', 'कैसे दर्ज', 'शिकायत कैसे', 'गुमनाम', 'अधिकार', 'पॉश', 'रैगिंग'],
       en: {
-        title: 'Filing & Privacy Guide (DPDP Act 2023)',
+        title: 'Filing, POSH Redirect & Privacy Guide (DPDP Act 2023)',
         body: [
           '• **3-Step Filing:** Pick Category ➔ Add Incident & Department details (toggle **Anonymous Mode** under DPDP Sec 8 if desired) ➔ Accept Sec 6 Consent.',
-          '• **SLA Response Targets:** Critical/Safety = `24h` | High = `72h` | Standard = `7 Days`.',
+          '• **Anti-Ragging, POSH & Safety Notice:** While formal Students’ Union–ICC handover approval is pending, this portal does **not** collect or store these cases. Report directly to **proctor@du.ac.in**, **krao@south.du.ac.in**, or **dir_udsc@du.ac.in**.',
+          '• **SLA Response Targets:** Critical/Urgent = `24h` | Standard = `72h` | Routine = `7 Days`.',
           '• **Section 12 Erasure:** You can withdraw and scrub your local identifiers anytime from the **Track** tab.'
         ].join('\n'),
-        sourceLabel: 'SEWA SAMADHAN Portal DPDP Framework',
-        sourceUrl: 'https://udsc-samadhan-portal.web.app/#dpdp'
+        sourceLabel: 'DU Proctor Directory & DPDP Framework',
+        sourceUrl: 'https://www.du.ac.in/index.php?page=proctor'
       },
       hi: {
-        title: 'शिकायत दर्ज करने व DPDP गोपनीयता दिशानिर्देश',
+        title: 'शिकायत दर्ज करने, POSH सूचना व DPDP गोपनीयता दिशानिर्देश',
         body: [
           '• **3-चरणीय प्रक्रिया:** श्रेणी चुनें ➔ घटना व विभाग लिखें (गोपनीय रहने के लिए **गुमनाम मोड** चालू करें) ➔ धारा 6 सहमति देकर सबमिट करें।',
-          '• **समाधान समय-सीमा (SLA):** आपात/सुरक्षा = `24 घंटे` | उच्च = `72 घंटे` | सामान्य = `7 दिन`।',
+          '• **एंटी-रैगिंग, POSH एवं सुरक्षा सूचना:** औपचारिक ICC हैंडओवर स्वीकृति लंबित होने के कारण यह पोर्टल वर्तमान में इस श्रेणी की शिकायतें एकत्र या संग्रहित **नहीं** करता है। सीधे **proctor@du.ac.in**, **krao@south.du.ac.in**, या **dir_udsc@du.ac.in** पर संपर्क करें।',
+          '• **समाधान समय-सीमा (SLA):** आपात/सुरक्षा = `24 घंटे` | मानक = `72 घंटे` | सामान्य = `7 दिन`।',
           '• **धारा 12 डेटा मिटाना:** आप ट्रैकर टैब से कभी भी अपनी स्थानीय पहचान हटा सकते हैं।'
         ].join('\n'),
-        sourceLabel: 'समाधान DPDP अधिनियम 2023 रूपरेखा',
-        sourceUrl: 'https://udsc-samadhan-portal.web.app/#dpdp'
+        sourceLabel: 'DU प्रॉक्टर निर्देशिका एवं DPDP रूपरेखा',
+        sourceUrl: 'https://www.du.ac.in/index.php?page=proctor'
       }
     }
   };

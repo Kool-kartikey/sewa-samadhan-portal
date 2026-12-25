@@ -61,6 +61,39 @@ const CATEGORIES = {
 
 // Phased launch guard: set to false only after ICC signs docs/POSH_ICC_SOP.md
 const POSH_DIRECT_REDIRECT_ONLY = true;
+const POSH_RESTRICTED_DEPTS = new Set([
+  'Internal Complaints Committee (ICC / POSH)',
+  'Anti-Ragging Committee & Proctorial Cell'
+]);
+
+function isPoshRestrictedDept(deptId) {
+  return POSH_RESTRICTED_DEPTS.has(String(deptId || ''));
+}
+
+function renderPoshRedirectAlert(compact = false) {
+  const isHi = state.language === 'hi';
+  return `
+    <div role="alert" class="rounded-xl border border-amber-600/45 bg-amber-50 dark:bg-amber-950/35 ${compact ? 'p-3' : 'p-3.5 sm:p-4'} text-xs sm:text-sm text-amber-950 dark:text-amber-100 space-y-2">
+      <p class="font-bold flex items-start gap-2 leading-snug text-amber-950 dark:text-amber-100">
+        ${iconSvg('alert', 'w-4 h-4 text-amber-700 dark:text-amber-300 flex-shrink-0 mt-0.5')}
+        <span>${isHi
+          ? 'महत्वपूर्ण सूचना: एंटी-रैगिंग, POSH एवं सुरक्षा शिकायतें सीधे विश्वविद्यालय के वैधानिक प्राधिकरण को भेजें'
+          : 'Direct Statutory Reporting Required for Anti-Ragging, POSH & Safety'}</span>
+      </p>
+      <p class="text-amber-900 dark:text-amber-200 leading-relaxed text-xs">
+        ${isHi
+          ? 'औपचारिक छात्र संघ–ICC हैंडओवर स्वीकृति लंबित होने के कारण यह पोर्टल वर्तमान में इस श्रेणी की शिकायतें एकत्र या संग्रहित नहीं करता है। कृपया सीधे नीचे दिए गए आधिकारिक विश्वविद्यालय संपर्कों पर संपर्क करें:'
+          : 'While formal Students’ Union–ICC handover approval is pending, this portal does not collect or store submissions under this category. Please contact the University’s statutory authorities directly:'}
+      </p>
+      <ul class="space-y-0.5 font-mono text-xs text-amber-950 dark:text-amber-100">
+        <li>• ${isHi ? 'विश्वविद्यालय प्रॉक्टर' : 'University Proctor'}: <a href="mailto:proctor@du.ac.in" class="underline font-semibold text-amber-950 dark:text-amber-100 hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center min-h-[26px]">proctor@du.ac.in</a></li>
+        <li>• ${isHi ? 'दक्षिण परिसर प्रॉक्टोरियल बोर्ड' : 'South Campus Proctorial Board'}: <a href="mailto:krao@south.du.ac.in" class="underline font-semibold text-amber-950 dark:text-amber-100 hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center min-h-[26px]">krao@south.du.ac.in</a></li>
+        <li>• ${isHi ? 'निदेशक, UDSC' : 'Director, UDSC'}: <a href="mailto:dir_udsc@du.ac.in" class="underline font-semibold text-amber-950 dark:text-amber-100 hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center min-h-[26px]">dir_udsc@du.ac.in</a></li>
+        <li>• <a href="https://www.du.ac.in/index.php?page=proctor" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-amber-950 dark:text-amber-100 hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center min-h-[26px]">${isHi ? 'आधिकारिक DU प्रॉक्टर निर्देशिका ↗' : 'Official DU Proctor Directory ↗'}</a></li>
+      </ul>
+    </div>
+  `;
+}
 
 const UDSC_DEPARTMENTS = [
   { id: 'South Campus Central Library', en: 'South Campus Central Library', hi: 'दक्षिण परिसर केंद्रीय पुस्तकालय' },
@@ -1236,42 +1269,43 @@ function syncAdminContextVault(g) {
 function renderTransparencyLedgerBanner() {
   const isHindi = state.language === 'hi';
   return `
-    <div class="civic-card p-4 sm:p-5 border border-emerald-600/25 dark:border-emerald-500/30 bg-emerald-500/5 rounded-xl flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-start sm:items-center gap-3.5">
-        <div class="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+    <div class="civic-card p-4 sm:p-5 border border-emerald-600/25 dark:border-emerald-500/30 bg-emerald-500/5 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+        <div class="w-10 h-10 rounded-lg bg-emerald-700 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
           ${iconSvg('table', 'w-5 h-5')}
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="font-bold text-sm text-slate-900 dark:text-white">
+            <h2 class="font-bold text-sm text-slate-900 dark:text-white">
               ${isHindi ? 'सार्वजनिक पारदर्शिता लेज़र (लाइव गूगल शीट)' : 'Public Transparency Ledger (Google Sheet)'}
-            </h3>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 inline-flex items-center gap-1">
+            </h2>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 inline-flex items-center gap-1">
               ${iconSvg('lock', 'w-3 h-3')}
               <span>${isHindi ? 'केवल पठन • रीड-ओनली' : 'READ-ONLY LEDGER'}</span>
             </span>
           </div>
-          <p class="text-xs text-slate-600 dark:text-zinc-400 mt-1 max-w-xl leading-relaxed">
+          <p class="text-xs text-slate-700 dark:text-zinc-300 mt-1 max-w-xl leading-relaxed">
             ${isHindi 
               ? 'सभी पंजीकृत शिकायतों, विभागों और निस्तारण स्थिति का सार्वजनिक रिकॉर्ड। गुमनाम शिकायतों में छात्र की पहचान पूर्णतः गोपनीय रहती है।'
               : 'View-only public spreadsheet recording registered grievances, departments, and status updates. Anonymous identities remain redacted.'}
           </p>
         </div>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
         <button 
+          type="button"
           onclick="handleManualPortalSync(event)" 
-          class="btn btn-secondary btn-sm text-xs inline-flex items-center gap-1.5"
+          class="btn btn-secondary btn-sm text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
           title="Refresh data from the live Google Sheet"
         >
-          ${iconSvg('refresh', 'w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400')}
+          ${iconSvg('refresh', 'w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400')}
           <span>${isHindi ? 'सिंक करें' : 'Refresh Data'}</span>
         </button>
         <a 
           href="${getGoogleSheetViewUrl()}" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="btn btn-primary btn-sm text-xs inline-flex items-center gap-1.5"
+          class="btn btn-primary btn-sm text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
         >
           <span>${isHindi ? 'गूगल शीट खोलें' : 'View Sheet'}</span>
           ${iconSvg('external', 'w-3.5 h-3.5')}
@@ -1362,6 +1396,9 @@ function renderApp() {
   const root = document.getElementById('root');
   if (!root) return;
   const isHi = state.language === 'hi';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = isHi ? 'hi' : 'en';
+  }
 
   root.innerHTML = `
     <!-- WCAG 2.2 SC 2.4.1 Skip Link -->
@@ -1371,38 +1408,44 @@ function renderApp() {
 
     <!-- Clean Institutional Glass Header -->
     <header class="site-header sticky top-0 z-40">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 lg:gap-4">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 xl:gap-4">
         
-        <!-- Left: Brand Identity (min-w-0 on narrow screens, shrink-0 on desktop lg+ so full subtitle never truncates) -->
-        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 lg:flex-none lg:shrink-0">
+        <!-- Left: Brand Identity (compact at mobile/tablet/lg so zero overlap or clipping at 768-1280px) -->
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 lg:flex-initial">
           <a href="https://kartikey-sewa.web.app/sewa" target="_blank" rel="noopener noreferrer" aria-label="Also featured on Project S.E.W.A." title="Visit Project S.E.W.A." class="flex items-center flex-shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
             <span class="sm:hidden sewa-symbol-tile w-8 h-8 rounded-xl p-1 flex-shrink-0">
               <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
             </span>
             <span class="hidden sm:inline-flex items-center flex-shrink-0">
-              <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-7 lg:h-8 w-auto" />
-              <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-7 lg:h-8 w-auto" />
+              <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-7 xl:h-8 w-auto" />
+              <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-7 xl:h-8 w-auto" />
             </span>
           </a>
-          <button type="button" onclick="navigateTab('register')" class="text-left cursor-pointer select-none bg-transparent border-0 p-1 -ml-1 rounded-xl min-h-[44px] min-w-0 flex-1 lg:flex-none flex flex-col justify-center">
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <span class="text-sm sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none font-display truncate lg:overflow-visible">
+          <button type="button" onclick="navigateTab('register')" class="text-left cursor-pointer select-none bg-transparent border-0 p-1 -ml-1 rounded-xl min-h-[44px] min-w-0 flex-1 lg:flex-initial flex flex-col justify-center">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="sm:hidden text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-none font-display whitespace-nowrap">
+                ${t('brand_title_short')}
+              </span>
+              <span class="hidden sm:inline xl:hidden text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-none font-display truncate">
+                ${t('brand_title_short')}
+              </span>
+              <span class="hidden xl:inline text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none font-display whitespace-nowrap">
                 ${t('brand_title')}
               </span>
-              <span class="inline-flex text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-600/30 items-center gap-1 flex-shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true"></span>
-                <span class="hidden sm:inline">${t('brand_status')}</span>
+              <span class="inline-flex text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 items-center gap-1 flex-shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-700 dark:bg-emerald-400" aria-hidden="true"></span>
+                <span class="hidden xl:inline">${t('brand_status')}</span>
               </span>
             </div>
-            <p class="text-[10px] sm:text-[11px] text-slate-600 dark:text-zinc-400 font-medium mt-0.5 truncate lg:overflow-visible whitespace-nowrap">
-              <span class="sm:hidden md:inline lg:hidden">${t('brand_sub_mobile')}</span>
-              <span class="hidden sm:inline md:hidden lg:inline">${t('brand_sub')}</span>
+            <p class="text-[11px] text-slate-700 dark:text-zinc-300 font-medium mt-0.5 truncate whitespace-nowrap">
+              <span class="xl:hidden">${t('brand_sub_mobile')}</span>
+              <span class="hidden xl:inline">${t('brand_sub')}</span>
             </p>
           </button>
         </div>
 
-        <!-- Center (Desktop md+): Segmented Pill Navigation -->
-        <nav class="hidden md:inline-flex nav-pill-group flex-shrink-0" aria-label="Primary navigation">
+        <!-- Center (Desktop lg+): Segmented Pill Navigation -->
+        <nav class="hidden lg:inline-flex nav-pill-group flex-shrink-0" aria-label="Primary">
           <button type="button" onclick="navigateTab('register')" aria-current="${state.activeTab === 'register' ? 'page' : 'false'}" class="nav-tab-btn ${state.activeTab === 'register' ? 'active' : ''}">
             ${iconSvg('edit', 'w-4 h-4')}
             <span>${t('nav_lodge')}</span>
@@ -1425,16 +1468,16 @@ function renderApp() {
         <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <button type="button" onclick="openWelcomeModal()" aria-label="${t('welcome_title')}" class="hidden sm:inline-flex px-2.5 py-1.5 min-h-[38px] text-xs font-semibold rounded-full border border-emerald-600/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20 transition items-center gap-1" title="${t('welcome_title')}">
             <span>${iconSvg('sparkles', 'w-3.5 h-3.5')}</span>
-            <span>${t('guide_btn_label')}</span>
+            <span class="hidden xl:inline">${t('guide_btn_label')}</span>
           </button>
 
-          <button type="button" onclick="toggleLanguage()" aria-label="${isHi ? 'Switch language to English' : 'भाषा हिंदी में बदलें'}" class="px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs font-semibold rounded-full border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition inline-flex items-center gap-1.5">
+          <button type="button" onclick="toggleLanguage()" aria-label="${isHi ? 'Switch language to English' : 'भाषा हिंदी में बदलें'}" class="px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs font-semibold rounded-full border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition inline-flex items-center gap-1.5 whitespace-nowrap">
             ${iconSvg('globe', 'w-3.5 h-3.5 text-emerald-700 dark:text-teal-400')}
             <span>${t('lang_toggle')}</span>
           </button>
 
           <!-- Mobile Single-Tap Theme Toggle (< sm: saves horizontal space so nothing clips) -->
-          <button type="button" onclick="setTheme('${state.theme === 'dark' ? 'light' : 'dark'}')" aria-label="${state.theme === 'dark' ? t('theme_light') : t('theme_dark')}" class="sm:hidden w-[38px] h-[38px] rounded-full border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-emerald-400 flex items-center justify-center transition active:scale-95">
+          <button type="button" onclick="setTheme('${state.theme === 'dark' ? 'light' : 'dark'}')" aria-label="${state.theme === 'dark' ? t('theme_light') : t('theme_dark')}" class="sm:hidden w-[40px] h-[40px] rounded-full border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-emerald-400 flex items-center justify-center transition active:scale-95">
             ${iconSvg(state.theme === 'dark' ? 'sun' : 'moon', 'w-4 h-4')}
           </button>
 
@@ -1442,11 +1485,11 @@ function renderApp() {
           <div class="hidden sm:inline-flex theme-switch-container" role="group" aria-label="Color theme">
             <button type="button" onclick="setTheme('light')" aria-pressed="${state.theme === 'light'}" aria-label="${t('theme_light')}" class="theme-switch-btn ${state.theme === 'light' ? 'active' : ''}">
               ${iconSvg('sun', 'w-3.5 h-3.5')}
-              <span class="hidden lg:inline">${t('theme_light')}</span>
+              <span class="hidden 2xl:inline">${t('theme_light')}</span>
             </button>
             <button type="button" onclick="setTheme('dark')" aria-pressed="${state.theme === 'dark'}" aria-label="${t('theme_dark')}" class="theme-switch-btn ${state.theme === 'dark' ? 'active' : ''}">
               ${iconSvg('moon', 'w-3.5 h-3.5')}
-              <span class="hidden lg:inline">${t('theme_dark')}</span>
+              <span class="hidden 2xl:inline">${t('theme_dark')}</span>
             </button>
           </div>
         </div>
@@ -1454,8 +1497,8 @@ function renderApp() {
       </div>
     </header>
 
-    <!-- Main Container (pb-24 md:pb-20 clears mobile circular orb + dock and desktop floating pill cleanly) -->
-    <main id="main-content" tabindex="-1" class="max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-7 pb-24 md:pb-20">
+    <!-- Main Container (pb-24 lg:pb-24 clears mobile/tablet dock & orb and desktop floating pill cleanly) -->
+    <main id="main-content" tabindex="-1" class="max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-7 pb-10 sm:pb-14">
       ${renderActiveTab()}
       ${renderMobileFeedbackStrip()}
     </main>
@@ -1478,8 +1521,8 @@ function renderApp() {
       </span>
     </button>
 
-    <!-- Mobile Thumb-Zone Bottom Dock (< md) -->
-    <nav class="mobile-bottom-dock md:hidden grid grid-cols-4 gap-1" aria-label="Mobile navigation">
+    <!-- Mobile/Tablet Thumb-Zone Bottom Dock (< lg) -->
+    <nav class="mobile-bottom-dock lg:hidden grid grid-cols-4 gap-1" aria-label="Mobile">
       <button type="button" onclick="navigateTab('register')" aria-current="${state.activeTab === 'register' ? 'page' : 'false'}" class="mobile-dock-btn ${state.activeTab === 'register' ? 'active' : ''}">
         <span class="mobile-dock-pill">${iconSvg('edit', 'w-5 h-5')}</span>
         <span>${isHi ? 'दर्ज करें' : 'Lodge'}</span>
@@ -1531,7 +1574,7 @@ function renderApp() {
               <div class="w-8 h-8 flex-shrink-0 brand-crest-box rounded-lg p-1">
                 ${getTrustCubeSvg("w-full h-full")}
               </div>
-              <h3 class="tracking-tight">${t('brand_title')}</h3>
+              <h2 class="tracking-tight">${t('brand_title')}</h2>
             </div>
             <p class="text-xs text-emerald-400 font-semibold">
               ${t('footer_tagline')}
@@ -1539,14 +1582,14 @@ function renderApp() {
             <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
               ${t('footer_desc')}
             </p>
-            <p class="text-[11px] text-zinc-500 mt-3 font-mono">
+            <p class="text-[11px] text-zinc-400 mt-3 font-mono">
               ${t('footer_db_note')}
             </p>
           </div>
 
           <!-- Column 2: Quick Links (Hidden on Mobile since Bottom Dock handles navigation) -->
           <div class="footer-col hidden sm:block">
-            <h4>${t('footer_quick_services')}</h4>
+            <h3>${t('footer_quick_services')}</h3>
             <ul>
               <li><a href="#" onclick="navigateTab('register'); return false;">${iconSvg('edit', 'w-3.5 h-3.5')}<span>${t('footer_service_lodge')}</span></a></li>
               <li><a href="#" onclick="navigateTab('track'); return false;">${iconSvg('search', 'w-3.5 h-3.5')}<span>${t('footer_service_track')}</span></a></li>
@@ -1559,7 +1602,7 @@ function renderApp() {
 
           <!-- Column 3: Union Secretariat & Office Bearers -->
           <div class="footer-col">
-            <h4>${t('footer_contact_title')}</h4>
+            <h3>${t('footer_contact_title')}</h3>
             <div class="space-y-3.5 text-xs">
               <div class="bg-zinc-900/70 p-2.5 rounded-lg border border-zinc-800">
                 <span class="text-zinc-400 font-semibold uppercase text-[10px] tracking-wider block mb-1">
@@ -1609,17 +1652,17 @@ function renderApp() {
 
         <div class="footer-bottom">
           <p>${t('footer_rights_reserved')}</p>
-          <div class="flex items-center gap-3 text-xs flex-wrap">
-            <button type="button" onclick="openFeedbackModal('Footer Bottom')" class="text-emerald-400 hover:text-teal-300 font-semibold inline-flex items-center gap-1.5 underline underline-offset-4 bg-transparent border-0 cursor-pointer p-0">
+          <div class="flex items-center gap-2.5 sm:gap-3 text-xs flex-wrap">
+            <button type="button" onclick="openFeedbackModal('Footer Bottom')" class="min-h-[28px] text-emerald-400 hover:text-teal-300 font-semibold inline-flex items-center gap-1.5 underline underline-offset-4 bg-transparent border-0 cursor-pointer p-0">
               ${iconSvg('chat', 'w-3.5 h-3.5')}
               <span>${t('feedback_fab_label')}</span>
             </button>
-            <span class="text-zinc-700">•</span>
-            <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-emerald-300 font-semibold underline decoration-dotted underline-offset-4 transition" title="View Project S.E.W.A. Architecture &amp; Portfolio">A Project S.E.W.A. Initiative</a>
-            <span class="text-zinc-700">•</span>
+            <span class="text-zinc-400" aria-hidden="true">•</span>
+            <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="min-h-[28px] inline-flex items-center text-teal-400 hover:text-emerald-300 font-semibold underline decoration-dotted underline-offset-4 transition" title="View Project S.E.W.A. Architecture &amp; Portfolio">A Project S.E.W.A. Initiative</a>
+            <span class="text-zinc-400" aria-hidden="true">•</span>
             <span class="text-emerald-400 font-semibold">DPDP Act 2023 Compliant</span>
-            <span class="text-zinc-700">•</span>
-            <span class="text-zinc-400">${t('footer_iso')}</span>
+            <span class="text-zinc-400" aria-hidden="true">•</span>
+            <span class="text-zinc-300">${t('footer_iso')}</span>
           </div>
         </div>
       </div>
@@ -1756,38 +1799,20 @@ function renderWizardStep1() {
                   </span>
                 ` : ''}
               </div>
-              <h3>${state.language === 'hi' ? cat.hi : cat.label}</h3>
+              <span class="cat-title">${state.language === 'hi' ? cat.hi : cat.label}</span>
             </button>
           `;
         }).join('')}
       </div>
 
+      ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? renderPoshRedirectAlert(false) : ''}
+
       <div class="flex justify-end pt-3 sm:pt-4 border-t border-slate-300 dark:border-white/15">
-        <button type="button" onclick="goToStep(2)" ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? 'disabled aria-disabled="true"' : ''} class="btn btn-primary w-full sm:w-auto ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? 'opacity-50 cursor-not-allowed' : ''}">
+        <button type="button" onclick="goToStep(2)" ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? 'disabled' : ''} class="btn btn-primary w-full sm:w-auto ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? 'opacity-50 cursor-not-allowed' : ''}">
           <span>${t('step_1_next')}</span>
           ${iconSvg('arrowRight', 'w-4 h-4')}
         </button>
       </div>
-      ${POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING' ? `
-        <div role="alert" class="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 p-3.5 sm:p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-100 space-y-2">
-          <p class="font-bold">
-            ${state.language === 'hi'
-              ? 'महत्वपूर्ण सूचना: एंटी-रैगिंग, POSH एवं सुरक्षा शिकायतें सीधे विश्वविद्यालय के वैधानिक प्राधिकरण को भेजें'
-              : 'Direct Statutory Reporting Required for Anti-Ragging, POSH & Safety'}
-          </p>
-          <p class="text-amber-900 dark:text-amber-200/90 leading-relaxed">
-            ${state.language === 'hi'
-              ? 'औपचारिक ICC हैंडओवर स्वीकृति लंबित होने के कारण यह छात्र संघ पोर्टल वर्तमान में इस श्रेणी की शिकायतें एकत्र या संग्रहित नहीं करता है। कृपया सीधे नीचे दिए गए आधिकारिक विश्वविद्यालय संपर्कों पर संपर्क करें:'
-              : 'While formal Students’ Union–ICC handover approval is pending, this portal does not collect or store submissions under this category. Please contact the University’s statutory authorities directly:'}
-          </p>
-          <ul class="space-y-1 font-mono text-[11px] sm:text-xs">
-            <li>• ${state.language === 'hi' ? 'विश्वविद्यालय प्रॉक्टर' : 'University Proctor'}: <a href="mailto:proctor@du.ac.in" class="underline font-semibold">proctor@du.ac.in</a></li>
-            <li>• ${state.language === 'hi' ? 'दक्षिण परिसर प्रॉक्टोरियल बोर्ड' : 'South Campus Proctorial Board'}: <a href="mailto:krao@south.du.ac.in" class="underline font-semibold">krao@south.du.ac.in</a></li>
-            <li>• ${state.language === 'hi' ? 'निदेशक, UDSC' : 'Director, UDSC'}: <a href="mailto:dir_udsc@du.ac.in" class="underline font-semibold">dir_udsc@du.ac.in</a></li>
-            <li>• <a href="https://www.du.ac.in/index.php?page=proctor" target="_blank" rel="noopener noreferrer" class="underline font-semibold">${state.language === 'hi' ? 'आधिकारिक DU प्रॉक्टर निर्देशिका' : 'Official DU Proctor Directory'}</a></li>
-          </ul>
-        </div>
-      ` : ''}
     </div>
   `;
 }
@@ -1840,7 +1865,7 @@ function renderWizardStep2() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="departmentSelect" class="form-label">${t('field_dept')} <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span></label>
-            <select id="departmentSelect" onchange="syncDraftInputsToState()" class="form-select">
+            <select id="departmentSelect" onchange="syncDraftInputsToState(); renderApp();" class="form-select">
               ${UDSC_DEPARTMENTS.map(d => `
                 <option value="${escapeHtml(d.id)}" ${state.draftDept === d.id ? 'selected' : ''}>${escapeHtml(state.language === 'hi' ? d.hi : d.en)}</option>
               `).join('')}
@@ -1858,6 +1883,8 @@ function renderWizardStep2() {
             />
           </div>
         </div>
+
+        ${POSH_DIRECT_REDIRECT_ONLY && isPoshRestrictedDept(state.draftDept) ? renderPoshRedirectAlert(true) : ''}
 
         <fieldset>
           <legend class="form-label">${t('field_urgency')} <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span></legend>
@@ -1941,15 +1968,15 @@ function renderWizardStep2() {
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-200 dark:border-zinc-800">
               <div>
                 <label for="studentName" class="form-label text-xs">${t('field_name')}</label>
-                <input type="text" id="studentName" maxlength="100" value="${escapeHtml(state.draftName || '')}" placeholder="${t('field_name_ph')}" class="form-input text-sm" />
+                <input type="text" id="studentName" maxlength="100" autocomplete="name" value="${escapeHtml(state.draftName || '')}" placeholder="${t('field_name_ph')}" class="form-input text-sm" />
               </div>
               <div>
                 <label for="studentEmail" class="form-label text-xs">${t('field_email')}</label>
-                <input type="email" id="studentEmail" maxlength="100" value="${escapeHtml(state.draftEmail || '')}" placeholder="${t('field_email_ph')}" class="form-input text-sm" />
+                <input type="email" id="studentEmail" maxlength="100" autocomplete="email" value="${escapeHtml(state.draftEmail || '')}" placeholder="${t('field_email_ph')}" class="form-input text-sm" />
               </div>
               <div>
                 <label for="studentPhone" class="form-label text-xs">${t('field_phone')}</label>
-                <input type="tel" id="studentPhone" maxlength="30" value="${escapeHtml(state.draftPhone || '')}" placeholder="${t('field_phone_ph')}" class="form-input text-sm" />
+                <input type="tel" id="studentPhone" maxlength="30" autocomplete="tel" value="${escapeHtml(state.draftPhone || '')}" placeholder="${t('field_phone_ph')}" class="form-input text-sm" />
               </div>
             </div>
           `}
@@ -1962,7 +1989,7 @@ function renderWizardStep2() {
           ${iconSvg('arrowLeft', 'w-4 h-4')}
           <span>${t('btn_back')}</span>
         </button>
-        <button type="button" onclick="goToStep(3)" class="btn btn-primary">
+        <button type="button" onclick="goToStep(3)" ${POSH_DIRECT_REDIRECT_ONLY && isPoshRestrictedDept(state.draftDept) ? 'disabled' : ''} class="btn btn-primary ${POSH_DIRECT_REDIRECT_ONLY && isPoshRestrictedDept(state.draftDept) ? 'opacity-50 cursor-not-allowed' : ''}">
           <span>${t('btn_proceed_step3')}</span>
           ${iconSvg('arrowRight', 'w-4 h-4')}
         </button>
@@ -1998,7 +2025,7 @@ function renderWizardStep3() {
         </div>
         <div>
           <span class="text-slate-600 dark:text-zinc-400 block mb-0.5">${state.language === 'hi' ? 'गोपनीयता' : 'Privacy Mode'}</span>
-          <strong class="text-slate-900 dark:text-white text-sm">${state.isAnonymous ? (state.language === 'hi' ? 'गुमनाम (DPDP धारा 8)' : 'Anonymous (Section 8)') : escapeHtml(state.draftName || 'Student')}</strong>
+          <strong class="text-slate-900 dark:text-white text-sm">${state.isAnonymous ? (state.language === 'hi' ? 'गुमनाम (DPDP धारा 8)' : 'Anonymous (Section 8)') : escapeHtml(state.draftName || (state.language === 'hi' ? 'छात्र' : 'Student'))}</strong>
         </div>
       </div>
 
@@ -2051,8 +2078,8 @@ function renderSuccessScreen(g) {
           <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
           <span>${isHi ? 'ग्रीन सिग्नल • टोकन जारी' : 'GREENLIGHT CONFIRMED • TOKEN MINTED'}</span>
         </span>
-        <h2 class="text-xl sm:text-2xl font-bold">${t('success_heading')}</h2>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1 max-w-md mx-auto">${t('success_sub')}</p>
+        <h1 class="text-xl sm:text-2xl font-bold">${t('success_heading')}</h1>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 mt-1 max-w-md mx-auto">${t('success_sub')}</p>
       </div>
 
       <div class="p-5 rounded-xl civic-well max-w-md mx-auto space-y-1.5 border border-emerald-500/25">
@@ -2062,7 +2089,7 @@ function renderSuccessScreen(g) {
         <div class="font-mono text-2xl font-extrabold text-emerald-900 dark:text-emerald-300 select-all tracking-wider py-1">
           ${escapeHtml(g.trackToken)}
         </div>
-        <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+        <p class="text-[11px] text-slate-600 dark:text-zinc-300">
           ${t('token_box_help')}
         </p>
       </div>
@@ -2091,7 +2118,7 @@ function renderSuccessScreen(g) {
                 ? (isHi ? 'स्थानीय ब्राउज़र में सहेजा गया (ऑफ़लाइन कतार)' : 'Saved Locally (Offline Dispatch Queued)')
                 : (isHi ? 'सार्वजनिक पारदर्शिता लेज़र में दर्ज' : 'Dispatched to Transparency Ledger')}
             </span>
-            <span class="text-[11px] text-slate-500 dark:text-zinc-400">
+            <span class="text-[11px] text-slate-600 dark:text-zinc-300">
               ${g.isAnonymous ? (isHi ? 'गोपनीयता: गुमनाम (पहचान सुरक्षित)' : 'Privacy: Anonymous (Protected)') : (isHi ? 'गोपनीयता: छात्र पहचान सहित' : 'Privacy: Consented Identity')}
             </span>
           </div>
@@ -2107,7 +2134,7 @@ function renderSuccessScreen(g) {
           <span class="text-teal-700 dark:text-teal-400 flex-shrink-0">${iconSvg('chat', 'w-5 h-5')}</span>
           <div class="min-w-0">
             <span class="font-semibold block text-slate-900 dark:text-white">${t('feedback_strip_title')}</span>
-            <span class="text-[11px] text-slate-500 dark:text-zinc-400 block">${t('feedback_strip_sub')}</span>
+            <span class="text-[11px] text-slate-600 dark:text-zinc-300 block">${t('feedback_strip_sub')}</span>
           </div>
         </div>
         <button type="button" onclick="openFeedbackModal('Submission Receipt')" class="btn btn-secondary btn-sm text-[11px] whitespace-nowrap">
@@ -2117,7 +2144,7 @@ function renderSuccessScreen(g) {
       </div>
 
       <div class="pt-4 border-t border-slate-200 dark:border-zinc-800">
-        <button type="button" onclick="resetWizard()" class="text-xs text-slate-600 dark:text-zinc-400 hover:underline font-semibold">
+        <button type="button" onclick="resetWizard()" class="min-h-[44px] px-4 py-2 rounded-lg text-xs text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:underline font-semibold transition">
           ${t('btn_lodge_another')}
         </button>
       </div>
@@ -2253,7 +2280,9 @@ function renderTicketDetails(g) {
                   ${historyItem ? `<span class="text-[11px] text-slate-600 dark:text-zinc-400 font-mono tabular-nums">${new Date(historyItem.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>` : ''}
                 </div>
                 <p class="text-xs text-slate-600 dark:text-zinc-400">
-                  ${historyItem ? escapeHtml(historyItem.note) : (isCurrent ? 'Under active review by the UDSC Students\' Union redressing panel.' : 'Pending progression.')}
+                  ${historyItem ? escapeHtml(historyItem.note) : (isCurrent
+                    ? (state.language === 'hi' ? 'दक्षिण परिसर छात्र संघ निवारण पैनल द्वारा समीक्षाधीन।' : 'Under active review by the UDSC Students\' Union redressing panel.')
+                    : (state.language === 'hi' ? 'अगले चरण के लिए प्रतीक्षारत।' : 'Pending progression.'))}
                 </p>
               </div>
             </li>
@@ -2265,7 +2294,7 @@ function renderTicketDetails(g) {
       <div class="p-4 rounded-xl civic-well space-y-1.5">
         <h3 class="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-400 tracking-wider">${t('tracker_official_log')}</h3>
         <p class="text-xs text-slate-800 dark:text-zinc-200 leading-relaxed">
-          ${g.assignedOfficer ? `Liaison Officer: <strong>${escapeHtml(g.assignedOfficer)}</strong> • ` : ''}
+          ${g.assignedOfficer ? `${state.language === 'hi' ? 'संपर्क अधिकारी' : 'Liaison Officer'}: <strong>${escapeHtml(g.assignedOfficer)}</strong> • ` : ''}
           ${escapeHtml(g.timeline.slice(-1)[0]?.note || t('tracker_no_notes'))}
         </p>
       </div>
@@ -2351,7 +2380,7 @@ function renderPublicTelemetry() {
             ${deptList.map(d => `
               <div>
                 <div class="flex items-center justify-between text-xs font-semibold mb-1.5 gap-2">
-                  <span class="text-slate-900 dark:text-zinc-200">${escapeHtml(d.name)} (${d.count} ${d.count === 1 ? 'case' : 'cases'})</span>
+                  <span class="text-slate-900 dark:text-zinc-200">${escapeHtml(d.name)} (${d.count} ${state.language === 'hi' ? (d.count === 1 ? 'मामला' : 'मामले') : (d.count === 1 ? 'case' : 'cases')})</span>
                   <span class="text-emerald-800 dark:text-emerald-400 tabular-nums shrink-0">${d.pct}% ${t('telemetry_in_sla')}</span>
                 </div>
                 <div class="w-full h-2.5 bg-slate-200 dark:bg-zinc-800 rounded-full overflow-hidden" role="progressbar" aria-valuenow="${d.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(d.name)} resolution rate">
@@ -2414,6 +2443,8 @@ function renderStudentRights() {
           <p class="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">${t('sec_13_desc')}</p>
         </div>
       </div>
+
+      ${POSH_DIRECT_REDIRECT_ONLY ? renderPoshRedirectAlert(false) : ''}
 
       <div class="civic-card civic-well space-y-1.5 text-xs">
         <h2 class="font-bold uppercase text-[11px] tracking-wider text-emerald-800 dark:text-emerald-400">
@@ -2549,7 +2580,7 @@ window.navigateTab = function(tabName, skipHistory = false) {
 window.handleManualPortalSync = async function(e) {
   const btn = e?.currentTarget;
   const origText = btn ? btn.innerHTML : '';
-  if (btn) btn.innerHTML = 'Syncing...';
+  if (btn) btn.innerHTML = state.language === 'hi' ? 'सिंक हो रहा है...' : 'Syncing...';
   try {
     await repo.syncFromGoogleSheet();
     if (state.searchToken) {
@@ -2570,6 +2601,12 @@ window.toggleLanguage = function() {
   }
   if (state.feedbackModalOpen) syncFeedbackInputsToState();
   state.language = state.language === 'en' ? 'hi' : 'en';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = state.language;
+  }
+  if (state.chatMessages.length === 1 && state.chatMessages[0].isDefaultWelcome) {
+    state.chatMessages = getDefaultWelcomeMessages();
+  }
   renderApp();
 };
 
@@ -2617,6 +2654,14 @@ window.goToStep = function(stepNum, skipHistory = false) {
     return;
   }
   if (stepNum === 3) {
+    if (POSH_DIRECT_REDIRECT_ONLY && isPoshRestrictedDept(state.draftDept)) {
+      state.formError = state.language === 'hi'
+        ? "कृपया एंटी-रैगिंग, POSH एवं सुरक्षा मामलों के लिए सीधे ऊपर दिए गए आधिकारिक विश्वविद्यालय संपर्कों का उपयोग करें।"
+        : "Please report Anti-Ragging, POSH & Safety matters directly to the official University contacts shown above.";
+      state.wizardStep = 2;
+      renderApp();
+      return;
+    }
     const title = (state.draftTitle || '').trim();
     const desc = (state.draftDesc || '').trim();
     if (!title || !desc) {
@@ -2769,7 +2814,7 @@ function updateTrafficLightOverlay(phase, trackToken) {
             <div id="tlBar" class="h-full ${meta.barColor} tl-progress-shimmer rounded-full transition-all duration-300" style="width: ${meta.pct}"></div>
           </div>
           <div class="text-[11px] font-mono text-emerald-300/90 tracking-wider">
-            TOKEN: <strong class="text-white">${escapeHtml(meta.tokenLabel)}</strong>
+            ${isHi ? 'टोकन:' : 'TOKEN:'} <strong class="text-white">${escapeHtml(meta.tokenLabel)}</strong>
           </div>
         </div>
       </div>
@@ -2830,11 +2875,11 @@ window.skipSubmissionSignalOverlay = function() {
 
 window.submitGrievanceWizard = async function() {
   state.formError = null;
-  if (POSH_DIRECT_REDIRECT_ONLY && state.selectedCategory === 'HARASSMENT_RAGGING') {
+  if (POSH_DIRECT_REDIRECT_ONLY && (state.selectedCategory === 'HARASSMENT_RAGGING' || isPoshRestrictedDept(state.draftDept))) {
     state.formError = state.language === 'hi'
       ? "कृपया एंटी-रैगिंग, POSH एवं सुरक्षा मामलों के लिए सीधे आधिकारिक विश्वविद्यालय संपर्कों का उपयोग करें।"
       : "This portal does not accept Anti-Ragging, POSH & Safety submissions until ICC approval is complete.";
-    state.wizardStep = 1;
+    state.wizardStep = state.selectedCategory === 'HARASSMENT_RAGGING' ? 1 : 2;
     renderApp();
     return;
   }
@@ -3110,7 +3155,7 @@ window.handleTrackerSearch = async function(e) {
   if (!state.activeGrievance && token) {
     const submitBtn = e?.target?.querySelector('button[type="submit"]');
     const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
-    if (submitBtn) submitBtn.innerHTML = 'Syncing...';
+    if (submitBtn) submitBtn.innerHTML = state.language === 'hi' ? 'सिंक हो रहा है...' : 'Syncing...';
     await repo.syncFromGoogleSheet();
     state.activeGrievance = repo.getByToken(token);
     state.trackerNotFound = Boolean(!state.activeGrievance);
@@ -3119,10 +3164,35 @@ window.handleTrackerSearch = async function(e) {
   renderApp();
 };
 
+let _lastModalInvoker = null;
+function captureModalInvoker() {
+  if (typeof document !== 'undefined' && document.activeElement && document.activeElement !== document.body) {
+    _lastModalInvoker = document.activeElement;
+  }
+}
+function focusModalHeading(selector) {
+  if (typeof requestAnimationFrame !== 'function') return;
+  requestAnimationFrame(() => {
+    const el = document.querySelector(selector);
+    if (el && typeof el.focus === 'function') {
+      el.focus({ preventScroll: true });
+    }
+  });
+}
+function restoreModalInvoker() {
+  const invoker = _lastModalInvoker;
+  _lastModalInvoker = null;
+  if (invoker && typeof invoker.focus === 'function' && typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      if (invoker.isConnected) invoker.focus({ preventScroll: true });
+    });
+  }
+}
+
 function renderErasureConfirmDialog(ticketId) {
   const isHi = state.language === 'hi';
   return `
-    <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="erasureDialogTitle" aria-describedby="erasureDialogDesc" onclick="if (event.target === this) closeErasureDialog()">
+    <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="erasureDialogTitle" aria-describedby="erasureDialogDesc" onclick="if (event.target === this) closeErasureDialog()">
       <div class="civic-card max-w-md w-full space-y-4 shadow-2xl border border-rose-500/30">
         <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-2.5">
@@ -3146,7 +3216,7 @@ function renderErasureConfirmDialog(ticketId) {
             : 'Are you sure you want to withdraw this grievance and permanently scrub all personal identifiers? This statutory action cannot be undone.'}
         </p>
         <div class="flex items-center justify-end gap-2.5 pt-2">
-          <button type="button" onclick="closeErasureDialog()" class="btn btn-secondary btn-sm">
+          <button type="button" id="erasureCancelBtn" onclick="closeErasureDialog()" class="btn btn-secondary btn-sm">
             ${isHi ? 'रद्द करें' : 'Cancel'}
           </button>
           <button type="button" onclick="confirmRightToErasure('${escapeHtml(ticketId)}')" class="btn btn-danger btn-sm">
@@ -3160,13 +3230,16 @@ function renderErasureConfirmDialog(ticketId) {
 }
 
 window.exerciseRightToErasure = function(ticketId) {
+  captureModalInvoker();
   state.erasureConfirmTicketId = ticketId;
   renderApp();
+  focusModalHeading('#erasureCancelBtn');
 };
 
 window.closeErasureDialog = function() {
   state.erasureConfirmTicketId = null;
   renderApp();
+  restoreModalInvoker();
 };
 
 window.confirmRightToErasure = function(ticketId) {
@@ -3235,9 +3308,9 @@ function renderMobileFeedbackStrip() {
           <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-teal-400 block">
             ${t('chat_front_badge')}
           </span>
-          <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-snug mt-0.5">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-snug mt-0.5">
             ${t('feedback_strip_title')}
-          </h3>
+          </h2>
           <p class="text-xs text-slate-600 dark:text-zinc-400 mt-1 leading-relaxed">
             ${t('chat_front_desc')}
           </p>
@@ -3264,14 +3337,15 @@ function renderMobileFeedbackStrip() {
 function renderRatingScaleButtons(kind, selectedVal, label, hint) {
   const lang = state.language === 'hi' ? 'hi' : 'en';
   const words = FEEDBACK_SCALE_WORDS[lang];
+  const hintId = `ratingHint_${kind}`;
   return `
-    <div class="space-y-2">
+    <fieldset class="space-y-2 border-0 p-0 m-0">
       <div class="flex items-baseline justify-between gap-2 flex-wrap">
-        <label class="text-xs font-bold text-slate-900 dark:text-white">${label} <span class="text-rose-600 dark:text-rose-400">*</span></label>
-        ${selectedVal > 0 ? `<span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">${selectedVal} / 5 • ${words[selectedVal]}</span>` : ''}
+        <legend class="text-xs font-bold text-slate-900 dark:text-white p-0">${label} <span class="text-rose-600 dark:text-rose-400" aria-hidden="true">*</span></legend>
+        ${selectedVal > 0 ? `<span class="text-[11px] font-bold text-emerald-800 dark:text-emerald-400 tabular-nums">${selectedVal} / 5 • ${words[selectedVal]}</span>` : ''}
       </div>
-      <p class="text-[11px] text-slate-500 dark:text-zinc-400">${hint}</p>
-      <div class="rating-scale-group" role="radiogroup" aria-label="${label}">
+      <p id="${hintId}" class="text-[11px] text-slate-600 dark:text-zinc-400">${hint}</p>
+      <div class="rating-scale-group" role="radiogroup" aria-describedby="${hintId}">
         ${[1, 2, 3, 4, 5].map(score => {
           const isSelected = selectedVal === score;
           return `
@@ -3288,7 +3362,7 @@ function renderRatingScaleButtons(kind, selectedVal, label, hint) {
           `;
         }).join('')}
       </div>
-    </div>
+    </fieldset>
   `;
 }
 
@@ -3297,7 +3371,7 @@ function renderFeedbackModal() {
   const submitted = state.feedbackSubmittedRecord;
 
   return `
-    <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle" onclick="if (event.target === this) closeFeedbackModal()">
+    <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle" onclick="if (event.target === this) closeFeedbackModal()">
       <div id="feedbackModalPanel" class="civic-card civic-card-accent !p-0 w-full sm:max-w-xl max-h-[86dvh] sm:max-h-[88dvh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         <!-- Sticky Modal Header (Always visible on mobile viewports, never clipped at top) -->
         <div class="flex-shrink-0 px-4 pt-3.5 pb-3 border-b border-slate-200 dark:border-zinc-800 flex items-start justify-between gap-3">
@@ -3346,7 +3420,7 @@ function renderFeedbackModal() {
           </div>
         ` : `
           <!-- Independently Scrollable Body -->
-          <div id="feedbackModalBody" class="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 space-y-4 overscroll-contain">
+          <div id="feedbackModalBody" class="flex-1 min-h-0 overflow-y-auto px-4 pt-3.5 pb-6 space-y-4 overscroll-contain" tabindex="0" role="region" aria-label="${t('feedback_modal_title')}">
             <div class="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/25 flex items-start gap-2.5 text-xs text-slate-700 dark:text-zinc-300">
               <span class="text-emerald-700 dark:text-emerald-400 flex-shrink-0 mt-0.5">${iconSvg('shield', 'w-4 h-4')}</span>
               <p class="leading-relaxed text-[11px] sm:text-xs">${t('feedback_privacy_notice')}</p>
@@ -3428,6 +3502,7 @@ function syncFeedbackInputsToState() {
 }
 
 window.openFeedbackModal = function(sourceLabel = '') {
+  captureModalInvoker();
   if (state.activeTab === 'register' && state.wizardStep === 2) {
     syncDraftInputsToState();
   }
@@ -3436,6 +3511,7 @@ window.openFeedbackModal = function(sourceLabel = '') {
   state.feedbackSubmittedRecord = null;
   state.feedbackSource = sourceLabel || '';
   renderApp();
+  focusModalHeading('#feedbackModalPanel button[aria-label]');
 };
 
 window.closeFeedbackModal = function() {
@@ -3443,6 +3519,7 @@ window.closeFeedbackModal = function() {
   state.feedbackModalOpen = false;
   state.feedbackError = null;
   renderApp();
+  restoreModalInvoker();
 };
 
 function renderWithFeedbackModalScroll(updater) {
@@ -3601,10 +3678,12 @@ window.resetWizard = function() {
 // ============================================================================
 
 window.openWelcomeModal = function() {
+  captureModalInvoker();
   const savedSeen = typeof localStorage !== 'undefined' && localStorage.getItem(WELCOME_SEEN_KEY) === '1';
   state.welcomeDontShowAgain = savedSeen || state.welcomeDontShowAgain !== false;
   state.welcomeModalOpen = true;
   renderApp();
+  focusModalHeading('#welcomeModalPanel button[onclick="closeWelcomeModal()"]');
 };
 
 window.closeWelcomeModal = function() {
@@ -3621,6 +3700,7 @@ window.closeWelcomeModal = function() {
   }
   state.welcomeModalOpen = false;
   renderApp();
+  restoreModalInvoker();
 };
 
 window.jumpFromWelcomeGuide = function(actionType) {
@@ -3650,10 +3730,16 @@ function renderWelcomeHighlightsModal() {
     {
       icon: 'lock',
       color: 'text-rose-700 dark:text-rose-400 bg-rose-500/15 border-rose-500/30',
-      title: isHi ? 'गोपनीय / POSH व शून्य-पहचान सुरक्षा' : 'Zero-PII Anonymous & Private POSH Vault',
-      desc: isHi
-        ? 'सुरक्षा/POSH मामलों के शीर्षक व विवरण सार्वजनिक शीट पर छिपे रहते हैं, जबकि सत्यापित छात्र संघ पदाधिकारी निजी तिजोरी में पूरा संदर्भ देख सकते हैं।'
-        : 'POSH/Safety specifics stay masked on public Sheets while verified Union executives decrypt full non-PII case context securely.'
+      title: POSH_DIRECT_REDIRECT_ONLY
+        ? (isHi ? 'गोपनीयता एवं POSH / ICC सीधी रिपोर्टिंग' : 'Zero-PII Filing & Direct POSH / ICC Notice')
+        : (isHi ? 'गोपनीय / POSH व शून्य-पहचान सुरक्षा' : 'Zero-PII Anonymous & Private POSH Vault'),
+      desc: POSH_DIRECT_REDIRECT_ONLY
+        ? (isHi
+          ? 'औपचारिक ICC स्वीकृति लंबित होने तक यह पोर्टल एंटी-रैगिंग, POSH व सुरक्षा शिकायतें संग्रहित नहीं करता — सीधे DU प्रॉक्टर/प्रशासन को भेजें। अन्य शिकायतों का विवरण सार्वजनिक शीट पर छिपा रहता है और केवल सत्यापित पदाधिकारियों को निजी वॉल्ट में दिखता है।'
+          : 'While formal Union–ICC handover approval is pending, Anti-Ragging, POSH & Safety matters are redirected directly to DU Proctor/UDSC authorities (not stored here). For other categories, specifics stay masked on public Sheets and accessible only to RBAC-verified executives.')
+        : (isHi
+          ? 'सुरक्षा/POSH मामलों के शीर्षक व विवरण सार्वजनिक शीट पर छिपे रहते हैं, जबकि सत्यापित छात्र संघ पदाधिकारी निजी तिजोरी में पूरा संदर्भ देख सकते हैं।'
+          : 'POSH/Safety specifics stay masked on public Sheets while verified Union executives view full non-PII case context securely.')
     },
     {
       icon: 'search',
@@ -3674,7 +3760,7 @@ function renderWelcomeHighlightsModal() {
   ];
 
   return `
-    <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle" onclick="if (event.target === this) closeWelcomeModal()">
+    <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle" onclick="if (event.target === this) closeWelcomeModal()">
       <div id="welcomeModalPanel" class="civic-card civic-card-accent !p-0 w-full sm:max-w-2xl max-h-[86dvh] sm:max-h-[88dvh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         <!-- Sticky Modal Header -->
         <div class="flex-shrink-0 px-4 pt-3.5 pb-3 border-b border-slate-200 dark:border-zinc-800 flex items-start justify-between gap-3">
@@ -3767,6 +3853,7 @@ function getDefaultWelcomeMessages() {
   return [
     {
       role: 'bot',
+      isDefaultWelcome: true,
       title: isHi ? 'प्रतिबद्ध (Pratibaddha) में आपका स्वागत है' : 'Welcome to Pratibaddha (प्रतिबद्ध)',
       text: isHi
         ? 'मैं सत्यापित **UDSC / .south.du.ac.in** जानकारी व **समाधान** शिकायत लेज़र से जुड़ा हूँ। नीचे कोई प्रश्न चुनें या सीधे पूछें।'
@@ -3815,6 +3902,7 @@ function renderPratibaddhaFrontBar() {
       </div>
 
       <form onsubmit="submitPratibaddhaFrontBar(event)" class="flex items-center gap-2">
+        <label for="pratibaddhaFrontInput" class="sr-only">${t('chat_input_ph')}</label>
         <input
           id="pratibaddhaFrontInput"
           type="text"
@@ -3845,10 +3933,12 @@ function renderPratibaddhaFrontBar() {
 
 function renderPratibaddhaDrawer() {
   const isHi = state.language === 'hi';
-  const messages = state.chatMessages.length ? state.chatMessages : getDefaultWelcomeMessages();
+  const messages = (!state.chatMessages.length || (state.chatMessages.length === 1 && state.chatMessages[0].isDefaultWelcome))
+    ? getDefaultWelcomeMessages()
+    : state.chatMessages;
 
   return `
-    <div class="fixed inset-0 md:inset-auto md:bottom-5 md:right-5 z-50 bg-black/60 md:bg-transparent flex items-end md:block" role="dialog" aria-modal="true" aria-labelledby="pratibaddhaTitle" onclick="if (event.target === this) closePratibaddhaChat()">
+    <div class="fixed inset-0 md:inset-auto md:bottom-5 md:right-5 z-50 bg-black/60 md:bg-transparent samadhan-modal-backdrop flex items-end md:block" role="dialog" aria-modal="true" aria-labelledby="pratibaddhaTitle" onclick="if (event.target === this) closePratibaddhaChat()">
       <div class="pratibaddha-drawer w-full md:w-[410px] h-[84dvh] max-h-[84dvh] md:h-[min(570px,82dvh)] md:max-h-[82dvh] rounded-t-2xl md:rounded-2xl flex flex-col overflow-hidden">
         <!-- Drawer Header -->
         <div class="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-zinc-900/90">
@@ -3874,7 +3964,7 @@ function renderPratibaddhaDrawer() {
         </div>
 
         <!-- Quick Prompts Strip -->
-        <div class="px-3 py-2 border-b border-slate-200 dark:border-zinc-800 flex items-center gap-1.5 overflow-x-auto bg-white/60 dark:bg-zinc-950/40">
+        <div class="px-3 py-2 border-b border-slate-200 dark:border-zinc-800 flex items-center gap-1.5 overflow-x-auto pratibaddha-chip-scroll bg-white/60 dark:bg-zinc-950/40" aria-label="${isHi ? 'त्वरित प्रश्न' : 'Quick prompts'}">
           <button type="button" onclick="askPratibaddhaQuick('Who is the Director of South Delhi Campus?')" class="pratibaddha-quick-chip">
             ${isHi ? 'निदेशक (UDSC)' : 'Director UDSC'}
           </button>
@@ -3941,6 +4031,7 @@ function renderPratibaddhaDrawer() {
 
         <!-- Composer -->
         <form onsubmit="submitPratibaddhaForm(event)" class="p-3 border-t border-slate-200 dark:border-zinc-800 flex items-center gap-2 bg-white dark:bg-zinc-900">
+          <label for="pratibaddhaDrawerInput" class="sr-only">${t('chat_input_ph')}</label>
           <input
             id="pratibaddhaDrawerInput"
             type="text"
@@ -3966,6 +4057,7 @@ function scrollPratibaddhaToBottom() {
 }
 
 window.openPratibaddhaChat = function() {
+  captureModalInvoker();
   if (state.activeTab === 'register' && state.wizardStep === 2) {
     syncDraftInputsToState();
   }
@@ -3975,6 +4067,7 @@ window.openPratibaddhaChat = function() {
   }
   renderApp();
   scrollPratibaddhaToBottom();
+  focusModalHeading('#pratibaddhaDrawerInput');
 };
 
 window.closePratibaddhaChat = function() {
@@ -3982,6 +4075,7 @@ window.closePratibaddhaChat = function() {
   if (drawerEl) state.chatInput = drawerEl.value;
   state.chatOpen = false;
   renderApp();
+  restoreModalInvoker();
 };
 
 window.submitPratibaddhaFrontBar = function(e) {

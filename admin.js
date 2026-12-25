@@ -1165,8 +1165,8 @@ function renderAdminSignIn(root) {
               </span>
             </span>
             <p class="text-[10px] sm:text-[11px] text-zinc-400 truncate whitespace-nowrap max-w-full overflow-hidden">
-              <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="sm:hidden underline decoration-dotted hover:text-emerald-300 transition">Project S.E.W.A. • UDSC</a>
-              <span class="hidden sm:inline"><a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition">A Project S.E.W.A. Initiative</a> • UDSC Students' Union</span>
+              <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="sm:hidden inline-flex items-center min-h-[26px] underline decoration-dotted hover:text-emerald-300 transition">Project S.E.W.A. • UDSC</a>
+              <span class="hidden sm:inline"><a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-[26px] underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition">A Project S.E.W.A. Initiative</a> • UDSC Students' Union</span>
             </p>
           </div>
         </div>
@@ -1262,7 +1262,7 @@ function renderAdminSignIn(root) {
         <!-- High-Contrast Divider -->
         <div class="relative flex items-center justify-center my-2">
           <div class="border-t border-slate-700 w-full"></div>
-          <span class="bg-slate-900 px-3 text-[10px] font-black text-slate-400 uppercase tracking-widest absolute">
+          <span class="auth-divider-label bg-zinc-900 px-3 text-[10px] font-black text-slate-400 uppercase tracking-widest absolute">
             OR SIGN IN WITH EMAIL &amp; PASSKEY
           </span>
         </div>
@@ -1270,12 +1270,12 @@ function renderAdminSignIn(root) {
         <!-- Method 2: Authorized Email + Password / Workstation Passkey -->
         <form onsubmit="handleAdminPasscodeSignIn(event)" class="space-y-4">
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs flex items-center justify-between">
+            <label for="adminEmailInput" class="form-label text-slate-200 font-bold text-xs flex items-center justify-between gap-2">
               <span>Authorized Executive Email</span>
-              <span class="text-[10px] text-teal-400 font-normal">President &amp; Union Desk</span>
+              <span class="text-[10px] text-teal-400 font-normal shrink-0">President &amp; Union Desk</span>
             </label>
             <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs" aria-hidden="true">
                 ✉️
               </span>
               <input 
@@ -1291,14 +1291,14 @@ function renderAdminSignIn(root) {
           </div>
 
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs flex items-center justify-between gap-2">
+            <label for="adminPasscodeInput" class="form-label text-slate-200 font-bold text-xs flex items-center justify-between gap-2">
               <span>Account Password or Device Passkey</span>
-              <button type="button" onclick="togglePasswordVisibility()" class="text-[10px] text-slate-400 hover:text-emerald-400 whitespace-nowrap flex-shrink-0">
+              <button type="button" onclick="togglePasswordVisibility()" aria-label="${adminState.showPassword ? 'Hide password' : 'Show password'}" class="min-h-[32px] min-w-[44px] px-2 rounded-md text-[11px] font-semibold text-slate-400 hover:text-emerald-400 hover:bg-white/5 whitespace-nowrap flex-shrink-0 transition">
                 ${adminState.showPassword ? 'Hide 🙈' : 'Show 👁️'}
               </button>
             </label>
             <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs" aria-hidden="true">
                 🔑
               </span>
               <input 
@@ -1420,92 +1420,96 @@ function renderAdminCockpit(root, session) {
   root.innerHTML = `
     <a href="#adminCockpitMain" class="skip-link">Skip to dashboard</a>
 
-    <!-- Top Executive Command Header -->
-    <header class="bg-[#0f0f11]/90 backdrop-blur-md border-b border-white/10 text-white sticky top-0 z-40 shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <!-- Top Executive Command Header (2 clean rows across all widths: zero title crushing, static on mobile/tablet) -->
+    <header class="bg-[#0f0f11]/90 backdrop-blur-md border-b border-white/10 text-white lg:sticky lg:top-0 z-40 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2.5">
         
-        <!-- Left: Brand Crest & Title -->
-        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <a href="https://kartikey-sewa.web.app/sewa" target="_blank" rel="noopener noreferrer" aria-label="Also featured on Project S.E.W.A." class="flex items-center flex-shrink-0">
-            <span class="sm:hidden sewa-symbol-tile w-9 h-9 rounded-xl p-1">
-              <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
-            </span>
-            <span class="hidden sm:inline-flex items-center">
-              <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-8 w-auto" />
-              <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-8 w-auto" />
-            </span>
-          </a>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 min-w-0">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white font-display truncate">UNION EXECUTIVE COCKPIT</h1>
-              <span class="flex-shrink-0 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                OFFICIAL DESK
+        <!-- Row 1: Brand Crest, Full Title & Primary Utility Controls -->
+        <div class="flex items-center justify-between gap-2.5 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <a href="https://kartikey-sewa.web.app/sewa" target="_blank" rel="noopener noreferrer" aria-label="Also featured on Project S.E.W.A." class="flex items-center flex-shrink-0">
+              <span class="sm:hidden sewa-symbol-tile w-9 h-9 rounded-xl p-1">
+                <img src="./sewa-symbol.svg" alt="Project S.E.W.A." class="w-full h-full object-contain" />
               </span>
+              <span class="hidden sm:inline-flex items-center">
+                <img src="./sewa-light.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-light h-8 w-auto" />
+                <img src="./sewa-dark.svg" alt="Also featured on Project S.E.W.A." class="sewa-logo-dark h-8 w-auto" />
+              </span>
+            </a>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <h1 class="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-white font-display whitespace-nowrap truncate">
+                  <span class="sm:hidden">Cockpit</span>
+                  <span class="hidden sm:inline md:hidden">Executive Cockpit</span>
+                  <span class="hidden md:inline">Union Executive Cockpit</span>
+                </h1>
+                <span class="hidden md:inline-flex flex-shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  OFFICIAL DESK
+                </span>
+              </div>
+              <p class="text-[11px] text-zinc-400 truncate whitespace-nowrap">
+                <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="sm:hidden inline-flex items-center min-h-[26px] underline decoration-dotted hover:text-emerald-300 transition">Project S.E.W.A. • UDSC</a>
+                <span class="hidden sm:inline"><a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-[26px] underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition">A Project S.E.W.A. Initiative</a> • UDSC Students' Union</span>
+              </p>
             </div>
-            <p class="text-[10px] sm:text-[11px] text-zinc-400 truncate whitespace-nowrap">
-              <a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="sm:hidden underline decoration-dotted hover:text-emerald-300 transition">Project S.E.W.A. • UDSC</a>
-              <span class="hidden sm:inline"><a href="https://kartikey-sewa.web.app" target="_blank" rel="noopener noreferrer" class="underline decoration-dotted underline-offset-2 hover:text-emerald-300 transition">A Project S.E.W.A. Initiative</a> • UDSC Students' Union</span>
-            </p>
+          </div>
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            ${renderAdminThemeToggle()}
+            <button type="button" onclick="handleAdminSignOut()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-500/40 whitespace-nowrap transition">
+              Sign Out
+            </button>
           </div>
         </div>
 
-        <!-- Right: Clean Role-Scoped Action Toolbar -->
-        <div class="flex items-center gap-2 flex-wrap">
+        <!-- Row 2: Clean Role-Scoped Action Toolbar -->
+        <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto lg:overflow-visible lg:flex-wrap pratibaddha-chip-scroll pt-2 border-t border-white/10">
           
           <!-- Active Executive Identity Pill -->
-          <div class="flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-full bg-zinc-900 border border-white/10 text-xs">
+          <div class="flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-full bg-zinc-900 border border-white/10 text-xs whitespace-nowrap flex-shrink-0">
             <span class="text-emerald-400 font-semibold">${escapeHtml(displayName)}</span>
             <span class="text-[10px] text-teal-400 font-mono font-bold tabular-nums">(${sessionRemainingMin}m)</span>
           </div>
 
           <!-- Workstation Security Key -->
-          <button type="button" onclick="openPasscodeModal()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-teal-300 border border-teal-500/30 flex items-center gap-1.5 transition" title="Configure quick sign-in passkey for this browser">
-            🔑 <span>Security Key</span>
+          <button type="button" onclick="openPasscodeModal()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-teal-300 border border-teal-500/30 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 transition" title="Configure quick sign-in passkey for this browser">
+            <span aria-hidden="true">🔑</span> <span>Security Key</span>
           </button>
 
           <!-- Live Sync with Google Sheet Button -->
-          <button type="button" onclick="handleManualSheetSync(event)" class="min-h-[38px] text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 transition shadow-sm" title="Fetch latest grievance submissions from Google Sheet">
+          <button type="button" onclick="handleManualSheetSync(event)" class="min-h-[38px] text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-600 text-white flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 transition shadow-sm" title="Fetch latest grievance submissions from Google Sheet">
             <span class="inline-block w-2 h-2 rounded-full bg-white animate-pulse" aria-hidden="true"></span>
             <span>Live Sync (${total})</span>
           </button>
 
           <!-- Public View-Only Google Sheet Ledger -->
-          <a href="${getGoogleSheetViewUrl()}" target="_blank" rel="noopener noreferrer" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 transition" title="Open public read-only transparency spreadsheet">
-            📊 <span>Public Sheet</span>
+          <a href="${getGoogleSheetViewUrl()}" target="_blank" rel="noopener noreferrer" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 transition" title="Open public read-only transparency spreadsheet">
+            <span aria-hidden="true">📊</span> <span>Public Sheet</span>
           </a>
 
           <!-- Export CSV -->
-          <button type="button" onclick="exportGrievancesCSV()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 flex items-center gap-1.5 transition" title="Download complaints register as CSV">
-            📥 <span>Export CSV</span>
+          <button type="button" onclick="exportGrievancesCSV()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 transition" title="Download complaints register as CSV">
+            <span aria-hidden="true">📥</span> <span>Export CSV</span>
           </button>
 
           ${isArchitect ? `
           <!-- System Architect Only: Sheet Webhook Config, Access Control & Succession -->
-          <button type="button" onclick="openSheetModal()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 transition" title="Configure Google Sheet & Apps Script Webhook URLs">
-            ⚙️ <span>Sheet Sync</span>
+          <button type="button" onclick="openSheetModal()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 whitespace-nowrap flex-shrink-0 transition" title="Configure Google Sheet & Apps Script Webhook URLs">
+            <span aria-hidden="true">⚙️</span> <span>Sheet Sync</span>
           </button>
 
-          <button type="button" onclick="openWhitelistModal()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 flex items-center gap-1.5 transition" title="Manage authorized executive accounts">
-            👥 <span>Access (${whitelistedEmails.length})</span>
+          <button type="button" onclick="openWhitelistModal()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/10 flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 transition" title="Manage authorized executive accounts">
+            <span aria-hidden="true">👥</span> <span>Access (${whitelistedEmails.length})</span>
           </button>
 
-          <button type="button" onclick="openSuccessionModal()" class="min-h-[38px] text-xs font-bold px-3.5 py-1.5 rounded-full bg-teal-500 hover:bg-teal-400 text-zinc-950 shadow-sm transition" title="Execute formal executive handover protocol">
-            🤝 <span>Handover</span>
+          <button type="button" onclick="openSuccessionModal()" class="min-h-[38px] text-xs font-bold px-3.5 py-1.5 rounded-full bg-teal-500 hover:bg-teal-400 text-zinc-950 shadow-sm whitespace-nowrap flex-shrink-0 transition" title="Execute formal executive handover protocol">
+            <span aria-hidden="true">🤝</span> <span>Handover</span>
           </button>
           ` : ''}
 
-          <!-- Light / Dark Theme Switch -->
-          ${renderAdminThemeToggle()}
-
           <!-- Public Student Portal Link -->
-          <a href="/index.html" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-white/10 flex items-center gap-1 transition">
-            🌐 <span>Public Portal</span>
+          <a href="/index.html" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-white/10 flex items-center gap-1 whitespace-nowrap flex-shrink-0 transition">
+            <span aria-hidden="true">🌐</span> <span>Public Portal</span>
           </a>
-
-          <!-- Sign Out Button -->
-          <button type="button" onclick="handleAdminSignOut()" class="min-h-[38px] text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-500/40 flex items-center gap-1 transition">
-            <span>Sign Out</span>
-          </button>
         </div>
 
       </div>
@@ -1770,17 +1774,17 @@ function renderAdminCockpit(root, session) {
         </div>
 
         <!-- Desktop View Table -->
-        <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-800">
+        <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-800" tabindex="0" role="region" aria-label="Registered student grievances table">
           <table class="civic-table w-full text-left text-xs">
             <thead class="bg-slate-950/90 text-slate-300 border-b border-slate-800">
               <tr>
-                <th class="py-3.5 px-4 font-black whitespace-nowrap min-w-[170px]">Tracking Token</th>
-                <th class="py-3.5 px-4 font-black whitespace-nowrap min-w-[190px]">Category</th>
-                <th class="py-3.5 px-4 font-black whitespace-nowrap min-w-[240px]">Department</th>
-                <th class="py-3.5 px-4 font-black whitespace-nowrap min-w-[170px]">Complainant</th>
-                <th class="py-3.5 px-4 font-black whitespace-nowrap min-w-[120px]">Urgency</th>
-                <th class="py-3.5 px-4 font-black whitespace-nowrap min-w-[160px]">Status</th>
-                <th class="py-3.5 px-4 font-black whitespace-nowrap text-right min-w-[140px]">Action</th>
+                <th scope="col" class="py-3.5 px-4 font-black whitespace-nowrap min-w-[170px]">Tracking Token</th>
+                <th scope="col" class="py-3.5 px-4 font-black whitespace-nowrap min-w-[190px]">Category</th>
+                <th scope="col" class="py-3.5 px-4 font-black whitespace-nowrap min-w-[240px]">Department</th>
+                <th scope="col" class="py-3.5 px-4 font-black whitespace-nowrap min-w-[170px]">Complainant</th>
+                <th scope="col" class="py-3.5 px-4 font-black whitespace-nowrap min-w-[120px]">Urgency</th>
+                <th scope="col" class="py-3.5 px-4 font-black whitespace-nowrap min-w-[160px]">Status</th>
+                <th scope="col" class="py-3.5 px-4 font-black whitespace-nowrap text-right min-w-[140px]">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-800">
@@ -1813,7 +1817,7 @@ function renderAdminCockpit(root, session) {
                     ${renderInlineStatusDropdown(g)}
                   </td>
                   <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                    <button onclick="inspectTicket('${escapeHtml(g.ticketId)}')" class="px-3 py-1.5 text-xs font-black rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 transition">
+                    <button type="button" onclick="inspectTicket('${escapeHtml(g.ticketId)}')" class="px-3 py-1.5 min-h-[36px] text-xs font-black rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 transition">
                       Inspect &amp; Update ➔
                     </button>
                   </td>
@@ -1841,7 +1845,7 @@ function renderAdminCockpit(root, session) {
                   ${escapeHtml(LIFECYCLE_STAGES.find(s => s.key === g.status)?.label || g.status)}
                 </span>
               </div>
-              <h4 class="font-black text-sm text-white">${escapeHtml(g.title)}</h4>
+              <h3 class="font-black text-sm text-white">${escapeHtml(g.title)}</h3>
               <p class="text-xs text-slate-300">
                 <strong>Dept:</strong> ${escapeHtml(g.department)}
               </p>
@@ -1858,7 +1862,7 @@ function renderAdminCockpit(root, session) {
                     <span class="text-slate-300 font-bold">${escapeHtml(g.studentName || 'Student')}</span>
                   `}
                 </div>
-                <button onclick="inspectTicket('${escapeHtml(g.ticketId)}')" class="px-3 py-1 text-xs font-black rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 transition">
+                <button type="button" onclick="inspectTicket('${escapeHtml(g.ticketId)}')" class="px-3 py-1.5 min-h-[38px] text-xs font-black rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 transition">
                   Inspect &amp; Update ➔
                 </button>
               </div>
@@ -1895,8 +1899,8 @@ function renderTicketInspectionModal(ticketId) {
   if (!g) return '';
 
   return `
-    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Inspect Grievance Case" onclick="if (event.target === this) closeInspectionModal()">
-      <div id="inspectionModalScroll" class="bg-zinc-900 border border-white/15 rounded-2xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl text-left">
+    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Inspect Grievance Case" onclick="if (event.target === this) closeInspectionModal()">
+      <div id="inspectionModalScroll" class="bg-zinc-900 border border-white/15 rounded-2xl max-w-2xl w-full p-6 space-y-5 max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl text-left">
         
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
@@ -1913,7 +1917,7 @@ function renderTicketInspectionModal(ticketId) {
             </div>
             <h3 class="text-lg font-black text-white mt-1">${escapeHtml(g.title)}</h3>
           </div>
-          <button onclick="closeInspectionModal()" class="text-slate-400 hover:text-white text-xl font-bold p-1" aria-label="Close drawer">
+          <button type="button" onclick="closeInspectionModal()" class="min-w-[40px] min-h-[40px] rounded-full hover:bg-white/10 text-slate-400 hover:text-white text-xl font-bold flex items-center justify-center flex-shrink-0" aria-label="Close drawer">
             ✕
           </button>
         </div>
@@ -2056,7 +2060,7 @@ function renderTicketInspectionModal(ticketId) {
         <!-- Add Official Action Note -->
         <form onsubmit="addTicketActionNote(event, '${escapeHtml(g.ticketId)}')" class="space-y-2">
           <div>
-            <label class="form-label text-slate-300 font-bold text-xs mb-0.5 block">Add Official Union Action Note</label>
+            <label for="actionNoteInput" class="form-label text-slate-300 font-bold text-xs mb-0.5 block">Add Official Union Action Note</label>
             <p class="text-[11px] text-slate-400">Record steps taken (visible on student tracking timeline; avoid sensitive personal data).</p>
           </div>
           <div class="flex gap-2">
@@ -2077,12 +2081,12 @@ function renderTicketInspectionModal(ticketId) {
         <!-- Audit Timeline -->
         <div>
           <label class="form-label text-slate-300 font-bold text-xs">Case Timeline &amp; Action Log</label>
-          <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+          <div class="space-y-2 max-h-40 overflow-y-auto pr-1" tabindex="0" role="region" aria-label="Case timeline and action log">
             ${(g.timeline || []).map(t => `
               <div class="p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-xs space-y-0.5">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <span class="font-bold text-emerald-400">${escapeHtml(t.stage)}</span>
-                  <span class="text-[10px] text-slate-500 font-mono">${new Date(t.timestamp).toLocaleString('en-IN')}</span>
+                  <span class="text-[10px] text-slate-400 font-mono tabular-nums">${new Date(t.timestamp).toLocaleString('en-IN')}</span>
                 </div>
                 <p class="text-slate-300 text-[11px]">${escapeHtml(t.note)}</p>
               </div>
@@ -2091,7 +2095,7 @@ function renderTicketInspectionModal(ticketId) {
         </div>
 
         <div class="flex justify-end pt-2 border-t border-slate-800">
-          <button onclick="closeInspectionModal()" class="btn btn-secondary text-xs">
+          <button type="button" onclick="closeInspectionModal()" class="btn btn-secondary text-xs">
             Close Drawer
           </button>
         </div>
@@ -2104,7 +2108,7 @@ function renderTicketInspectionModal(ticketId) {
 function renderPasscodeSettingsModal(email) {
   const hasExisting = Boolean(adminRepo.getMasterPasscodeHash(email));
   return `
-    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Device Security Key" onclick="if (event.target === this) closePasscodeModal()">
+    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Device Security Key" onclick="if (event.target === this) closePasscodeModal()">
       <div class="bg-zinc-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl text-left">
         
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -2115,17 +2119,18 @@ function renderPasscodeSettingsModal(email) {
               <p class="text-xs text-slate-400">${hasExisting ? 'Update passkey for ' + escapeHtml(email) : 'Set a quick passkey for this browser'}</p>
             </div>
           </div>
-          <button onclick="closePasscodeModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+          <button type="button" onclick="closePasscodeModal()" aria-label="Close security key dialog" class="min-w-[40px] min-h-[40px] rounded-full hover:bg-white/10 text-slate-400 hover:text-white text-xl font-bold flex items-center justify-center">✕</button>
         </div>
 
         <form onsubmit="handlePasscodeChange(event)" class="space-y-3.5">
           ${hasExisting ? `
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">Current Device Passkey</label>
+            <label for="currentPassInput" class="form-label text-slate-200 font-bold text-xs">Current Device Passkey</label>
             <input 
               type="password" 
               id="currentPassInput" 
               required
+              autocomplete="current-password"
               placeholder="Enter current passkey" 
               class="form-input text-xs bg-slate-950 border-slate-700 text-white w-full"
             />
@@ -2137,24 +2142,26 @@ function renderPasscodeSettingsModal(email) {
           `}
 
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">New Passkey</label>
+            <label for="newPassInput" class="form-label text-slate-200 font-bold text-xs">New Passkey</label>
             <input 
               type="password" 
               id="newPassInput" 
               required
               minlength="8"
+              autocomplete="new-password"
               placeholder="Minimum 8 characters" 
               class="form-input text-xs bg-slate-950 border-slate-700 text-white w-full"
             />
           </div>
 
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">Confirm New Passkey</label>
+            <label for="confirmPassInput" class="form-label text-slate-200 font-bold text-xs">Confirm New Passkey</label>
             <input 
               type="password" 
               id="confirmPassInput" 
               required
               minlength="8"
+              autocomplete="new-password"
               placeholder="Re-enter new passkey" 
               class="form-input text-xs bg-slate-950 border-slate-700 text-white w-full"
             />
@@ -2177,7 +2184,7 @@ function renderPasscodeSettingsModal(email) {
 
 function renderWhitelistManagementModal(whitelistedEmails) {
   return `
-    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Executive Access Control" onclick="if (event.target === this) closeWhitelistModal()">
+    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Executive Access Control" onclick="if (event.target === this) closeWhitelistModal()">
       <div class="bg-zinc-900 border border-white/15 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-left">
         
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -2188,12 +2195,12 @@ function renderWhitelistManagementModal(whitelistedEmails) {
               <p class="text-xs text-slate-400">Authorized Students' Union accounts for UDSC Cockpit</p>
             </div>
           </div>
-          <button onclick="closeWhitelistModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+          <button type="button" onclick="closeWhitelistModal()" aria-label="Close access control dialog" class="min-w-[40px] min-h-[40px] rounded-full hover:bg-white/10 text-slate-400 hover:text-white text-xl font-bold flex items-center justify-center">✕</button>
         </div>
 
         <!-- Add Email Form -->
         <form onsubmit="handleAddWhitelistEmail(event)" class="space-y-2">
-          <label class="form-label text-slate-200 font-bold text-xs">Authorize Additional Executive Email</label>
+          <label for="newWhitelistEmailInput" class="form-label text-slate-200 font-bold text-xs">Authorize Additional Executive Email</label>
           <div class="flex gap-2">
             <input 
               type="email" 
@@ -2211,7 +2218,7 @@ function renderWhitelistManagementModal(whitelistedEmails) {
         <!-- Current Whitelisted List -->
         <div>
           <label class="form-label text-slate-300 font-bold text-xs">Currently Authorized Accounts</label>
-          <div class="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
+          <div class="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-56 overflow-y-auto" tabindex="0" role="region" aria-label="Authorized executive accounts">
             ${whitelistedEmails.map(email => {
               const profile = adminRepo.getExecutiveProfile(email);
               const isRoot = email === PRIMARY_ARCHITECT_EMAIL;
@@ -2237,8 +2244,9 @@ function renderWhitelistManagementModal(whitelistedEmails) {
                 <div>
                   ${!isRoot && !isPresident ? `
                     <button 
+                      type="button"
                       onclick="handleRemoveWhitelistEmail('${escapeHtml(email)}')" 
-                      class="text-xs font-bold text-rose-400 hover:text-rose-300 hover:underline px-2 py-1"
+                      class="min-h-[36px] text-xs font-bold text-rose-400 hover:text-rose-300 hover:underline px-2 py-1"
                     >
                       Revoke ✕
                     </button>
@@ -2253,7 +2261,7 @@ function renderWhitelistManagementModal(whitelistedEmails) {
         </div>
 
         <div class="flex justify-end pt-2 border-t border-slate-800">
-          <button onclick="closeWhitelistModal()" class="btn btn-secondary text-xs">
+          <button type="button" onclick="closeWhitelistModal()" class="btn btn-secondary text-xs">
             Done
           </button>
         </div>
@@ -2265,7 +2273,7 @@ function renderWhitelistManagementModal(whitelistedEmails) {
 
 function renderSuccessionHandshakeModal(hs) {
   return `
-    <div class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Dual-Custody Succession Protocol" onclick="if (event.target === this) closeSuccessionModal()">
+    <div class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Dual-Custody Succession Protocol" onclick="if (event.target === this) closeSuccessionModal()">
       <div class="bg-zinc-900 border border-emerald-400/50 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl text-left max-h-[90vh] overflow-y-auto">
         
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -2276,7 +2284,7 @@ function renderSuccessionHandshakeModal(hs) {
               <p class="text-xs text-slate-400">Authentic Union Handover under DPDP Act 2023</p>
             </div>
           </div>
-          <button onclick="closeSuccessionModal()" class="text-slate-400 hover:text-slate-200 text-xl font-bold">✕</button>
+          <button type="button" onclick="closeSuccessionModal()" aria-label="Close succession dialog" class="min-w-[40px] min-h-[40px] rounded-full hover:bg-white/10 text-slate-400 hover:text-slate-200 text-xl font-bold flex items-center justify-center">✕</button>
         </div>
 
         <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-2">
@@ -2289,17 +2297,17 @@ function renderSuccessionHandshakeModal(hs) {
 
         <form onsubmit="handleSuccessionExecution(event)" class="space-y-4">
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">Successor Full Name</label>
+            <label for="succNameInput" class="form-label text-slate-200 font-bold text-xs">Successor Full Name</label>
             <input type="text" id="succNameInput" required placeholder="e.g. Incoming Union Officer" class="form-input text-xs bg-slate-950 border-slate-700 text-white w-full" />
           </div>
 
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">Successor Institutional Email</label>
+            <label for="succEmailInput" class="form-label text-slate-200 font-bold text-xs">Successor Institutional Email</label>
             <input type="email" id="succEmailInput" required placeholder="e.g. successor@south.du.ac.in" class="form-input text-xs bg-slate-950 border-slate-700 text-white w-full" />
           </div>
 
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">Successor Designation</label>
+            <label for="succDesigInput" class="form-label text-slate-200 font-bold text-xs">Successor Designation</label>
             <input type="text" id="succDesigInput" required placeholder="e.g. Vice-President, UDSC Students' Union 2027/28" class="form-input text-xs bg-slate-950 border-slate-700 text-white w-full" />
           </div>
 
@@ -2308,8 +2316,8 @@ function renderSuccessionHandshakeModal(hs) {
             <p class="text-[11px] text-slate-300 leading-relaxed italic">
               "I formally accept administrative custody of the SEWA SAMADHAN Portal Redressal Cell. Under Sections 8, 9, 12, and 13 of the Digital Personal Data Protection Act, 2023, I undertake to uphold strict confidentiality of student testimonies, protect whistleblower anonymity, and enforce statutory privacy safeguards."
             </p>
-            <label class="flex items-center gap-2 pt-1 cursor-pointer">
-              <input type="checkbox" id="succOathCheckbox" required class="rounded text-emerald-500 focus:ring-emerald-400 bg-slate-900 border-slate-600" />
+            <label for="succOathCheckbox" class="flex items-center gap-2 pt-1 cursor-pointer min-h-[44px]">
+              <input type="checkbox" id="succOathCheckbox" required class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400 bg-slate-900 border-slate-600 flex-shrink-0" />
               <span class="text-xs text-white font-bold">I formally pledge and sign this statutory oath</span>
             </label>
           </div>
@@ -2331,7 +2339,7 @@ function renderSuccessionHandshakeModal(hs) {
 
 function renderSheetConfigModal() {
   return `
-    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Public Transparency Ledger Configuration" onclick="if (event.target === this) closeSheetModal()">
+    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm samadhan-modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Public Transparency Ledger Configuration" onclick="if (event.target === this) closeSheetModal()">
       <div class="bg-zinc-900 border border-emerald-500/40 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-left">
         
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -2342,12 +2350,12 @@ function renderSheetConfigModal() {
               <p class="text-xs text-slate-400">View-Only Public Spreadsheet & Real-time Webhook</p>
             </div>
           </div>
-          <button onclick="closeSheetModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+          <button type="button" onclick="closeSheetModal()" aria-label="Close sheet configuration dialog" class="min-w-[40px] min-h-[40px] rounded-full hover:bg-white/10 text-slate-400 hover:text-white text-xl font-bold flex items-center justify-center">✕</button>
         </div>
 
         <form onsubmit="handleSaveSheetConfig(event)" class="space-y-4">
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">Public View-Only Google Spreadsheet URL</label>
+            <label for="sheetViewUrlInput" class="form-label text-slate-200 font-bold text-xs">Public View-Only Google Spreadsheet URL</label>
             <input 
               type="url" 
               id="sheetViewUrlInput" 
@@ -2362,7 +2370,7 @@ function renderSheetConfigModal() {
           </div>
 
           <div>
-            <label class="form-label text-slate-200 font-bold text-xs">Google Apps Script Webhook URL (For Real-Time Row Appending)</label>
+            <label for="sheetWebhookUrlInput" class="form-label text-slate-200 font-bold text-xs">Google Apps Script Webhook URL (For Real-Time Row Appending)</label>
             <input 
               type="url" 
               id="sheetWebhookUrlInput" 

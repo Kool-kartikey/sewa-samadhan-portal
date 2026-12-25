@@ -2,9 +2,22 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
   <title>SEWA SAMADHAN Portal — A Project S.E.W.A. Initiative | UDSC 24/7 Redressal Cell</title>
   <meta name="description" content="SEWA SAMADHAN Portal — A Project S.E.W.A. Initiative (Systematically Eliminating Worrisome Anomalies). 24/7 Student Grievance Redressal and Institutional Accountability Portal for South Delhi Campus (UDSC), University of Delhi. DPDP Act 2023 Compliant." />
+
+  <!-- Pre-paint theme sync (prevents light/dark flash for returning users) -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('samadhan_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Open Graph / Social Link Preview -->
   <meta property="og:type" content="website" />
@@ -30,7 +43,7 @@
   <!-- High Legibility Civic Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS Play CDN (Optimized for instantaneous standalone execution) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -40,8 +53,8 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            sans: ['Inter', 'Noto Sans Devanagari', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Noto Sans Devanagari', 'Inter', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
           }
         }
@@ -50,7 +63,7 @@
   </script>
 
   <!-- High-Contrast Civic Stylesheet -->
-  <link rel="stylesheet" href="./styles.css?v=6.6.4" />
+  <link rel="stylesheet" href="./styles.css?v=6.7.2" />
 </head>
 <body class="antialiased selection:bg-emerald-500 selection:text-black">
 
@@ -58,13 +71,13 @@
   <div id="root"></div>
 
   <!-- Pratibaddha Grounded Civic Assistant Engine -->
-  <script src="./pratibaddha.js?v=6.5.0"></script>
+  <script src="./pratibaddha.js?v=6.7.2"></script>
 
   <!-- Cloudflare Turnstile (Bot Protection — Explicit Render) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <!-- Core Application Script -->
-  <script src="./app.js?v=6.7.1"></script>
+  <script src="./app.js?v=6.7.2"></script>
 
 </body>
 </html>
