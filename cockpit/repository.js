@@ -36,6 +36,12 @@ class AdminRepository {
     this.enforceDataRetentionPolicy();
   }
 
+  /**
+   * DPDP Act 2023 post-resolution retention guard.
+   * Scrubs local workstation copies of RESOLVED / WITHDRAWN cases 30 days
+   * after closure (never mutates remote Firestore audit records).
+   * @param {number} [nowMs=Date.now()]
+   */
   enforceDataRetentionPolicy(nowMs = Date.now()) {
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
     const list = this.getAll();

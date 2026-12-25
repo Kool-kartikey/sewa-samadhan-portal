@@ -4,13 +4,13 @@
 > **SAMADHAN:** *Student Advocacy, Monitoring, Analytics and Digital Heeding of All Needs*  
 > **Parent Initiative:** **Project S.E.W.A.** (*Systematically Eliminating Worrisome Anomalies*)  
 > **Portfolio & Interactive Demo:** [kartikey-sewa.web.app](https://kartikey-sewa.web.app/) • [Project S.E.W.A.](https://kartikey-sewa.web.app/sewa) • [Privacy Demo](https://kartikey-sewa.web.app/demos?lab=privacy)  
-> **Current Codebase Release:** `v6.7.4` (Phase 2 modular split + full mobile Back-button support on top of `v6.7.3` / `2ee38f4`)  
+> **Current Codebase Release:** `v6.7.5` (Phase 3 handover polish: `cockpit/welcome-voice.js`, JSDoc, `docs/HANDOVER.md`)  
 > **Stack:** Zero-build Vanilla ES6+, HTML5, CSS3, Tailwind Play CDN, Cloudflare Worker Edge Gateway (Turnstile), Firebase Auth (v10 compat) + Firestore REST API v1, Google Apps Script  
 > **Target Cost Tier:** ₹0 Free Tier (Firebase Spark + Cloudflare Workers Free + Google Sheets)  
 > **Statutory Alignment:** Digital Personal Data Protection (DPDP) Act, 2023 (India) • UGC (Grievance Redressal of Students) Regulations, 2023 • ISO 10002:2018
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Release-v6.7.4-059669?style=for-the-badge" alt="Release v6.7.4" />
+  <img src="https://img.shields.io/badge/Release-v6.7.5-059669?style=for-the-badge" alt="Release v6.7.5" />
   <img src="https://img.shields.io/badge/Tests-41%20%2F%2041%20Passed-10b981?style=for-the-badge" alt="41 of 41 tests passed" />
   <img src="https://img.shields.io/badge/Compliance-DPDP%20Act%202023-0d9488?style=for-the-badge" alt="DPDP Act 2023" />
   <img src="https://img.shields.io/badge/Cloud%20Cost-₹0%20Free%20Tier-0f172a?style=for-the-badge" alt="Free Tier" />
@@ -77,11 +77,11 @@ flowchart LR
 
 | Path | Purpose | Deployed to Hosting? |
 |---|---|---|
-| `index.html` | Student portal entry shell (loads `shared.js`, `pratibaddha.js`, Turnstile, and `student/*.js` with `?v=6.7.4`) | Yes |
-| `admin.html` | Executive cockpit shell (loads Firebase Auth compat, `shared.js`, `ollama-assist.js`, and `cockpit/*.js` with `?v=6.7.4`) | Yes (via `/admin` rewrite) |
+| `index.html` | Student portal entry shell (loads `shared.js`, `pratibaddha.js`, Turnstile, and `student/*.js` with `?v=6.7.5`) | Yes |
+| `admin.html` | Executive cockpit shell (loads Firebase Auth compat, `shared.js`, `ollama-assist.js`, and `cockpit/*.js` with `?v=6.7.5`) | Yes (via `/admin` rewrite) |
 | `shared.js` | Shared XSS escaper, Google Sheet config/URLs, RFC 4180 `parseCSV`, date parser, `parseGrievanceRow`, and mobile overlay Back-button stack | Yes |
 | `student/` (7 files) | Ordered plain ES6+ student portal modules: `config-i18n.js`, `data-sync.js`, `views-shell.js`, `views-pages.js`, `handlers.js`, `feedback-welcome.js`, `pratibaddha-init.js` | Yes |
-| `cockpit/` (5 files) | Ordered plain ES6+ executive cockpit modules (in `cockpit/` to avoid `/admin` rewrite): `config-crypto.js`, `repository.js`, `views-cockpit.js`, `views-modals.js`, `handlers.js` | Yes |
+| `cockpit/` (6 files) | Ordered plain ES6+ executive cockpit modules (in `cockpit/` to avoid `/admin` rewrite): `config-crypto.js`, `repository.js`, `views-cockpit.js`, `views-modals.js`, `welcome-voice.js`, `handlers.js` | Yes |
 | `styles.css` | Botanical Emerald & Teal light/dark civic design system | Yes |
 | `pratibaddha.js` / `pratibaddha-kb.json` | Grounded BM25 + live-token concierge engine and curated KB | Yes |
 | `ollama-assist.js` | Optional, disabled-by-default local Ollama advisory adapter (admin-only) | Yes |
@@ -92,7 +92,7 @@ flowchart LR
 | `firebase.json` / `.firebaserc` | Hosting targets (3 sites), ignore list, rewrites, and security headers | Ignored by Hosting |
 | `server.js` | Local Node static dev server (`node server.js 3000`) | Ignored by Hosting |
 | `test-suite.js` | Automated statutory, privacy, RBAC, UI & architecture verification (`41 / 41`) | Ignored by Hosting |
-| `docs/POSH_ICC_SOP.md` / `tools/` | POSH/ICC draft SOP and offline KB builder (`build_udsc_kb.py`) | Ignored by Hosting |
+| `docs/HANDOVER.md` / `docs/POSH_ICC_SOP.md` / `tools/` | 1-page developer handover guide, POSH/ICC draft SOP, and offline KB builder (`build_udsc_kb.py`) | Ignored by Hosting |
 | `README.md` / `STATE.md` / `UI_UX_AUDIT.md` | Documentation, handoff checkpoint, and accessibility audit report | Ignored by Hosting |
 
 ---

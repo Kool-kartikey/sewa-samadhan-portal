@@ -21,6 +21,7 @@ const COCKPIT_MODULES = [
   'cockpit/repository.js',
   'cockpit/views-cockpit.js',
   'cockpit/views-modals.js',
+  'cockpit/welcome-voice.js',
   'cockpit/handlers.js'
 ];
 const readStudentSource = () => STUDENT_MODULES.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');

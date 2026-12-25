@@ -400,6 +400,14 @@ const FIREBASE_CONFIG = {
 // 3.5 PUBLIC TRANSPARENCY LEDGER DISPATCH ENGINE
 // ============================================================================
 
+/**
+ * Dispatches a masked, DPDP-compliant metadata payload for a grievance.
+ * IMPORTANT: Never sends studentName, studentEmail, studentPhone, raw title,
+ * or raw testimony to the world-readable Google Sheet. Direct browser writes
+ * to Apps Script are disabled when EDGE_GATEWAY_URL is active.
+ * @param {object} g Canonical grievance object
+ * @returns {Promise<object>} Masked public payload prepared for ledger sync
+ */
 async function syncGrievanceToGoogleSheet(g) {
   const isAnon = Boolean(g.isAnonymous);
   const nowIST = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
