@@ -6,6 +6,26 @@
  */
 
 const assert = require('assert');
+
+const STUDENT_MODULES = [
+  'student/config-i18n.js',
+  'student/data-sync.js',
+  'student/views-shell.js',
+  'student/views-pages.js',
+  'student/handlers.js',
+  'student/feedback-welcome.js',
+  'student/pratibaddha-init.js'
+];
+const COCKPIT_MODULES = [
+  'cockpit/config-crypto.js',
+  'cockpit/repository.js',
+  'cockpit/views-cockpit.js',
+  'cockpit/views-modals.js',
+  'cockpit/handlers.js'
+];
+const readStudentSource = () => STUDENT_MODULES.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+const readCockpitSource = () => COCKPIT_MODULES.map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -47,7 +67,7 @@ it('firestore.samadhan.rules exists and contains isolated rules', () => {
 });
 
 it('index.html, shared.js, styles.css, app.js, admin.html, admin.js and server.js exist and are populated', () => {
-  const files = ['index.html', 'shared.js', 'styles.css', 'app.js', 'admin.html', 'admin.js', 'server.js'];
+  const files = ['index.html', 'shared.js', 'styles.css', 'admin.html', 'server.js', ...STUDENT_MODULES, ...COCKPIT_MODULES];
   files.forEach(f => {
     const p = path.join(__dirname, f);
     assert.ok(fs.existsSync(p), `${f} must exist`);
@@ -56,19 +76,19 @@ it('index.html, shared.js, styles.css, app.js, admin.html, admin.js and server.j
 });
 
 it('Student portal (app.js) strictly isolates student UI and omits Admin Cockpit tabs', () => {
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   assert.ok(!studentApp.includes("navigateTab('admin')"), 'Student navigation must not contain admin cockpit tab');
   assert.ok(studentApp.includes('studentsunion@south.du.ac.in'), 'Must feature official Students Union email');
 });
 
 it('UDSC Departments includes Institute of Informatics and Communication (IIC)', () => {
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   assert.ok(studentApp.includes('Institute of Informatics and Communication (IIC)'), 'Must include IIC in UDSC departments');
   assert.ok(studentApp.includes('इन्फॉर्मेटिक्स एवं संचार संस्थान (IIC)'), 'Must include Hindi translation for IIC');
 });
 
 it('Mobile Hardware Back Button & SPA History: pushState and popstate are bound', () => {
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   assert.ok(studentApp.includes('popstate'), 'Must register popstate event listener');
   assert.ok(studentApp.includes('pushState'), 'Must invoke pushState on tab & wizard progression');
   assert.ok(studentApp.includes('replaceState'), 'Must initialize root history state on DOMContentLoaded');
@@ -368,7 +388,7 @@ it('Session Security: Enforces 1-hour expiration timestamp on admin session toke
 
 it('admin.html & admin.js contain Real Firebase Auth and zero prefilled password/email inputs', () => {
   const adminHtml = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8');
-  const adminJs = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const adminJs = readCockpitSource();
 
   assert.ok(adminHtml.includes('firebase-auth-compat.js'), 'admin.html must load real Firebase Auth SDK');
   assert.ok(adminJs.includes('GoogleAuthProvider'), 'admin.js must initialize GoogleAuthProvider');
@@ -462,8 +482,8 @@ it('Portal links to Public Transparency Ledger in shared.js, app.js and admin.js
   const sharedJs = fs.readFileSync(path.join(__dirname, 'shared.js'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const adminHtml = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8');
-  const appJs = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  const adminJs = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const appJs = readStudentSource();
+  const adminJs = readCockpitSource();
 
   assert.ok(sharedJs.includes('getGoogleSheetViewUrl'), 'shared.js must provide getGoogleSheetViewUrl');
   assert.ok(indexHtml.includes('shared.js'), 'index.html must load shared.js');
@@ -525,8 +545,8 @@ it('CSV Parsing Engine: RFC 4180 parsing with quotes, commas, and newlines', () 
 });
 
 it('Bidirectional Sync Engine: app.js and admin.js support live sync from Google Sheet', () => {
-  const appJs = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  const adminJs = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const appJs = readStudentSource();
+  const adminJs = readCockpitSource();
   const gasScript = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
 
   assert.ok(appJs.includes('syncFromGoogleSheet'), 'app.js GrievanceRepository must implement syncFromGoogleSheet');
@@ -538,7 +558,7 @@ it('Bidirectional Sync Engine: app.js and admin.js support live sync from Google
 });
 
 it('Dual-Executive RBAC & Non-Removability: President access cleanly scoped and Architect permanently protected', () => {
-  const adminJs = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const adminJs = readCockpitSource();
   const gasScript = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
 
   assert.ok(adminJs.includes('rawalsingh9800@gmail.com'), 'Must include President Rawal Singh email in executive registry');
@@ -556,8 +576,8 @@ it('Dual-Executive RBAC & Non-Removability: President access cleanly scoped and 
 console.log('\n🛡️ 8. SECURITY HARDENING, RETENTION & OLLAMA ADVISORY BOUNDARIES');
 
 it('Cryptographic Tokens, PBKDF2 Passkeys, Blob CSV Export & Retention Enforcement in app.js / admin.js', () => {
-  const appJs = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  const adminJs = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const appJs = readStudentSource();
+  const adminJs = readCockpitSource();
   const serverJs = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
   const gasScript = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
 
@@ -638,7 +658,7 @@ it('Local Ollama Assistive Module: Disabled by default, strips PII, rejects prom
 });
 
 it('Portal UX Feedback UI: Dual 1-to-5 scales, feature wishlist, and smooth non-clipping mobile/desktop layout', () => {
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   const stylesheet = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
 
   assert.ok(studentApp.includes('renderFeedbackModal'), 'Must define feedback modal renderer');
@@ -725,7 +745,7 @@ it('Pratibaddha (प्रतिबद्ध) Hallucination Killer: Grounded Dir
 });
 
 it('Pratibaddha UI Embedding: Safe HTML escaping, Hindi प्रतिबद्ध form, High-Contrast Desktop Card & Mobile Circular Orb', () => {
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const stylesheet = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   assert.ok(html.includes('pratibaddha.js'), 'index.html must load pratibaddha.js');
@@ -744,7 +764,7 @@ it('Pratibaddha UI Embedding: Safe HTML escaping, Hindi प्रतिबद्
 console.log('\n✨ 10. PORTAL v6.4.0 USER-CENTRIC & ADMIN RELIABILITY UPGRADES');
 
 it('System Highlights Welcome Pop-Up: Respects localStorage dismissal, mobile safe dvh, and permanent Guide links', () => {
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   assert.ok(studentApp.includes('samadhan_highlights_seen_v64'), 'Welcome modal must key dismissal to samadhan_highlights_seen_v64');
   assert.ok(studentApp.includes('renderWelcomeHighlightsModal') && studentApp.includes('max-h-[86dvh]'), 'Welcome modal must use mobile-safe dvh sticky layout');
   assert.ok(studentApp.includes('openWelcomeModal()'), 'Guide button triggers must reopen Welcome Highlights anytime');
@@ -752,9 +772,9 @@ it('System Highlights Welcome Pop-Up: Respects localStorage dismissal, mobile sa
 });
 
 it('Private Admin Context Vault: Stores non-PII title/description for verified Executives without leaking user identity', () => {
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   const rulesSrc = fs.readFileSync(path.join(__dirname, 'firestore.samadhan.rules'), 'utf8');
-  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const adminSrc = readCockpitSource();
   assert.ok(studentApp.includes('syncAdminContextVault'), 'Portal submission must sync private non-PII query context to Firestore');
   assert.ok(
     studentApp.includes('studentName: { nullValue: null }') &&
@@ -767,7 +787,7 @@ it('Private Admin Context Vault: Stores non-PII title/description for verified E
 });
 
 it('Accidental RESOLVED Guard, Undo Banner & Reopen State Machine: Protects against irreversible misclicks', () => {
-  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const adminSrc = readCockpitSource();
   const gsSrc = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
   const rulesSrc = fs.readFileSync(path.join(__dirname, 'firestore.samadhan.rules'), 'utf8');
   assert.ok(adminSrc.includes('requestResolveConfirmation') && adminSrc.includes('confirmResolveTicket'), 'RESOLVED milestone must require explicit confirmation');
@@ -779,9 +799,9 @@ it('Accidental RESOLVED Guard, Undo Banner & Reopen State Machine: Protects agai
 
 it('Admin Light Mode & Student Draft/Token UX: Dual-theme cockpit parity, non-PII auto-save draft, and My Filed Tokens chips', () => {
   const adminHtml = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8');
-  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const adminSrc = readCockpitSource();
   const cssSrc = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const studentApp = readStudentSource();
   assert.ok(adminHtml.includes('samadhan_admin_theme'), 'admin.html must apply persisted Admin Light/Dark preference pre-paint');
   assert.ok(adminSrc.includes('setAdminTheme') && cssSrc.includes('[data-theme="light"] #adminRoot'), 'Admin cockpit & CSS must support Light Mode overrides');
   assert.ok(studentApp.includes('samadhan_grievance_draft_v1') && studentApp.includes('clearSavedDraftHandler'), 'Wizard Step 2 must persist and clear non-PII drafts cleanly');
@@ -790,7 +810,7 @@ it('Admin Light Mode & Student Draft/Token UX: Dual-theme cockpit parity, non-PI
 
 it('Admin Inline Status Update, Google Auth Hydration & View-Only Sheet Reflection: Eliminates modal friction and CSV read-lag', () => {
   const sharedJs = fs.readFileSync(path.join(__dirname, 'shared.js'), 'utf8');
-  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const adminSrc = readCockpitSource();
   const gsSrc = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
   assert.ok(sharedJs.includes('gviz/tq?tqx=out:csv&headers=1'), 'shared.js CSV sync URL must specify &headers=1 so early rows are never swallowed into the header');
   assert.ok(adminSrc.includes('onAuthStateChanged') && adminSrc.includes('reconnectGoogleForLiveSync'), 'Admin cockpit must hydrate Firebase Auth state across reloads and support one-click Google reconnect');
@@ -801,8 +821,8 @@ it('Admin Inline Status Update, Google Auth Hydration & View-Only Sheet Reflecti
 
 it('Botanical Green Theme & Gen-Z Traffic-Light Submission Signal: Unified emerald/teal design system + Red->Yellow->Green HUD', () => {
   const cssSrc = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const studentApp = readStudentSource();
+  const adminSrc = readCockpitSource();
   assert.ok(cssSrc.includes('--civic-primary: #047857') && cssSrc.includes('--civic-teal: #0f766e'), 'CSS must define WCAG-accessible Forest Emerald & Botanical Teal brand tokens');
   assert.ok(cssSrc.includes('.tl-lens-red.lit') && cssSrc.includes('.tl-lens-yellow.lit') && cssSrc.includes('.tl-lens-green.lit'), 'CSS must style active Red, Yellow, and Green traffic-light dispatch lenses');
   assert.ok(cssSrc.includes('prefers-reduced-motion: reduce') && cssSrc.includes('.tl-burst-particle'), 'Traffic-light kinetic animations must use GPU transforms and honor prefers-reduced-motion');
@@ -812,7 +832,7 @@ it('Botanical Green Theme & Gen-Z Traffic-Light Submission Signal: Unified emera
 });
 
 it('Executive Sign-In Welcome Animation (v6.6.0): 20-language non-repeating deck, Web Speech aloud, role styling & replay', () => {
-  const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
+  const adminSrc = readCockpitSource();
   const cssSrc = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   const adminHtml = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8');
   // 1. Deck integrity: 20 unique greeting IDs
@@ -830,9 +850,12 @@ it('Executive Sign-In Welcome Animation (v6.6.0): 20-language non-repeating deck
   assert.ok(adminSrc.includes('triggerExecutiveWelcomeReplay') && adminSrc.includes('cycleExecutiveWelcomeLanguage'), 'Must allow replaying or switching greeting language anytime');
   // 3. No stray undefined profile reference inside handleGoogleSignIn
   assert.ok(!adminSrc.includes("user.displayName || profile?.name"), 'handleGoogleSignIn must not reference out-of-scope profile variable');
-  // 4. CSS + cache-buster
+  // 4. CSS + cache-busters across styles.css, shared.js, and every cockpit module
   assert.ok(cssSrc.includes('.exec-welcome-overlay') && cssSrc.includes('@keyframes execGreetReveal') && cssSrc.includes('.exec-voice-pill.is-speaking'), 'styles.css must define kinetic executive welcome animations and live voice waveform');
-  assert.ok(/styles\.css\?v=\d+\.\d+\.\d+/.test(adminHtml) && /admin\.js\?v=\d+\.\d+\.\d+/.test(adminHtml), 'admin.html must include versioned cache-busters for styles.css and admin.js');
+  assert.ok(/styles\.css\?v=\d+\.\d+\.\d+/.test(adminHtml) && /shared\.js\?v=\d+\.\d+\.\d+/.test(adminHtml), 'admin.html must include versioned cache-busters for styles.css and shared.js');
+  for (const mod of COCKPIT_MODULES) {
+    assert.ok(new RegExp(mod.replace(/[./]/g, '\\$&') + '\\?v=\\d+\\.\\d+\\.\\d+').test(adminHtml), `admin.html must include versioned cache-buster for ${mod}`);
+  }
 });
 
 // ----------------------------------------------------------------------------
