@@ -516,18 +516,8 @@ function getStageLabel(stageKey) {
 // 2. SECURITY SANITIZERS & PUBLIC TRANSPARENCY LEDGER SYNC ENGINE
 // ============================================================================
 
-/**
- * High-Security HTML Escaper to prevent Stored XSS
- */
-function escapeHtml(str) {
-  if (str === null || str === undefined) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+// Shared helpers (escapeHtml, DEFAULT_GOOGLE_SHEET_*_URL, getGoogleSheet*Url,
+// parseCSV, parseFlexibleDate, parseGrievanceRow) are loaded from ./shared.js.
 
 /**
  * Formula / CSV Injection Sanitizer (CWE-1236)
@@ -541,8 +531,6 @@ function sanitizeSpreadsheetCell(val) {
   return val;
 }
 
-const DEFAULT_GOOGLE_SHEET_VIEW_URL = "https://docs.google.com/spreadsheets/d/1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM/preview";
-const DEFAULT_GOOGLE_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyxp-qFbX3cQO1mZDV2FfboqIC69T2Mks_83gsOZw-6d_EJWPQ5fuadqkNaEOzTw-NP/exec";
 const EDGE_GATEWAY_URL = "https://samadhan-edge-gateway.udsc-samadhan.workers.dev";
 const TURNSTILE_SITE_KEY = "0x4AAAAAAG97OVHK6d4YaRew";
 
@@ -637,228 +625,7 @@ function requestTurnstileToken(action = 'grievance') {
   });
 }
 
-function getGoogleSheetViewUrl() {
-  return localStorage.getItem('samadhan_google_sheet_view_url') || DEFAULT_GOOGLE_SHEET_VIEW_URL;
-}
-
-function getGoogleSheetWebhookUrl() {
-  const saved = localStorage.getItem('samadhan_google_sheet_webhook_url');
-  if (
-    !saved ||
-    saved.includes('AKfycbwwOdeufbJ6PsU476UdD0gDOwgeShd3ihRSSNXmjgmVBdAUvaSjs8J4pKyKCF5Uej1A') ||
-    saved.includes('AKfycbxzcoFR_qL_20OKO4G408nlmEVsgnTRFZhQqr1shBXxqPlIoO3EbUoAEEa2e9TRX5Fr') ||
-    saved.includes('AKfycbzhLJz6scXCQSSDGzx6zBY2O530zfZboxzX1kVxXLBFbbSQxI1MeMWtiYZg6qn8LSNv')
-  ) {
-    return DEFAULT_GOOGLE_SHEET_WEBHOOK_URL;
-  }
-  return saved;
-}
-
-function getGoogleSheetCsvUrl() {
-  const viewUrl = getGoogleSheetViewUrl();
-  const match = viewUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
-  const sheetId = match ? match[1] : "1bNGdmCG4k3tGBnZ4f5CmW_6V45KWI_XNVMNct_B22jM";
-  return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&headers=1`;
-}
-
-/**
- * RFC 4180-compliant zero-dependency CSV Parser
- * Correctly parses multi-line cells, embedded commas, and escaped quotes.
- */
-function parseCSV(str) {
-  if (!str) return [];
-  const rows = [];
-  let currentRow = [];
-  let currentVal = '';
-  let insideQuotes = false;
-  for (let i = 0; i < str.length; i++) {
-    const char = str[i];
-    const nextChar = str[i + 1];
-    if (char === '"') {
-      if (insideQuotes && nextChar === '"') {
-        currentVal += '"';
-        i++;
-      } else {
-        insideQuotes = !insideQuotes;
-      }
-    } else if (char === ',' && !insideQuotes) {
-      currentRow.push(currentVal.trim());
-      currentVal = '';
-    } else if ((char === '\r' || char === '\n') && !insideQuotes) {
-      if (char === '\r' && nextChar === '\n') {
-        i++;
-      }
-      currentRow.push(currentVal.trim());
-      if (currentRow.length > 1 || (currentRow.length === 1 && currentRow[0] !== '')) {
-        rows.push(currentRow);
-      }
-      currentRow = [];
-      currentVal = '';
-    } else {
-      currentVal += char;
-    }
-  }
-  if (currentVal || currentRow.length > 0) {
-    currentRow.push(currentVal.trim());
-    if (currentRow.length > 1 || (currentRow.length === 1 && currentRow[0] !== '')) {
-      rows.push(currentRow);
-    }
-  }
-  return rows;
-}
-
-/**
- * Robust parsing for timestamps produced by Google Sheets, Indian locale strings, or ISO formats
- */
-function parseFlexibleDate(str) {
-  if (!str) return new Date();
-  const direct = new Date(str);
-  if (!isNaN(direct.getTime())) return direct;
-  const m = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:,\s*(\d{1,2}):(\d{1,2}):(\d{1,2})\s*(AM|PM)?)?/i);
-  if (m) {
-    let day = parseInt(m[1], 10);
-    let month = parseInt(m[2], 10) - 1;
-    let year = parseInt(m[3], 10);
-    let hours = m[4] ? parseInt(m[4], 10) : 0;
-    let minutes = m[5] ? parseInt(m[5], 10) : 0;
-    let seconds = m[6] ? parseInt(m[6], 10) : 0;
-    let ampm = m[7] ? m[7].toUpperCase() : null;
-    if (ampm === 'PM' && hours < 12) hours += 12;
-    if (ampm === 'AM' && hours === 12) hours = 0;
-    return new Date(Date.UTC(year, month, day, hours, minutes, seconds));
-  }
-  return new Date();
-}
-
-/**
- * Parse an immutable Google Spreadsheet row into a canonical grievance object
- */
-function parseGrievanceRow(row) {
-  if (!row || row.length < 5) return null;
-  const token = (row[1] || '').trim().toUpperCase();
-  if (!token || token.includes('TRACKING') || !token.startsWith('UDSC-')) {
-    return null;
-  }
-
-  const rawCat = (row[2] || '').trim().toUpperCase();
-  let category = 'OTHER';
-  if (rawCat.includes('HOSTEL')) category = 'HOSTEL';
-  else if (rawCat.includes('INFRA')) category = 'INFRASTRUCTURE';
-  else if (rawCat.includes('ACAD')) category = 'ACADEMIC';
-  else if (rawCat.includes('FIN')) category = 'FINANCIAL';
-  else if (rawCat.includes('LIB')) category = 'LIBRARY';
-  else if (rawCat.includes('HARASS') || rawCat.includes('RAG') || rawCat.includes('SAFE')) category = 'HARASSMENT_RAGGING';
-  else if (rawCat.includes('TRANSIT') || rawCat.includes('GATE') || rawCat.includes('SEC')) category = 'TRANSIT_SECURITY';
-  else if (rawCat.includes('GEN') || rawCat.includes('OTHER')) category = 'OTHER';
-
-  const dept = (row[3] || 'South Campus').trim();
-  const title = (row[4] || 'Student Grievance').trim();
-  const desc = (row[5] || '').trim();
-
-  const rawSev = (row[6] || '').trim().toUpperCase();
-  let severity = 'MEDIUM';
-  if (rawSev.includes('CRIT')) severity = 'CRITICAL';
-  else if (rawSev.includes('HIGH')) severity = 'HIGH';
-  else if (rawSev.includes('LOW')) severity = 'LOW';
-
-  const rawStatus = (row[7] || '').trim().toUpperCase();
-  let status = 'SUBMITTED';
-  if (['SUBMITTED', 'TRIAGED', 'INVESTIGATING', 'ACTION_PROPOSED', 'RESOLVED', 'WITHDRAWN_BY_STUDENT'].includes(rawStatus)) {
-    status = rawStatus;
-  }
-
-  const isAnon = (row[8] || '').toUpperCase().includes('ANON') || (row[9] || '').toUpperCase().includes('ANON');
-  const rawName = (row[9] || '').trim();
-  const isRedactedPublic = !rawName || rawName.includes('PROTECTED_BY_DPDP') || rawName.includes('REDACTED');
-  const complainant = (isAnon || isRedactedPublic) ? null : rawName;
-  const rawEmail = (row[10] || '').trim();
-  const email = (isAnon || rawEmail.includes('REDACTED')) ? null : rawEmail;
-  const rawPhone = (row[11] || '').trim();
-  const phone = (isAnon || rawPhone.includes('REDACTED')) ? null : rawPhone;
-
-  const submittedAtDate = parseFlexibleDate(row[0]);
-  const submittedAt = submittedAtDate.toISOString();
-
-  let slaDeadline = '';
-  if (row[13] && row[13].trim()) {
-    slaDeadline = parseFlexibleDate(row[13].trim()).toISOString();
-  } else {
-    const hours = severity === 'CRITICAL' ? 24 : (severity === 'HIGH' ? 72 : 168);
-    slaDeadline = new Date(submittedAtDate.getTime() + (hours * 3600000)).toISOString();
-  }
-
-  const ticketId = 'TKT-' + token.replace(/^UDSC-2026-/, '');
-
-  const timeline = [
-    {
-      stage: 'SUBMITTED',
-      timestamp: submittedAt,
-      note: 'Grievance lodged and cryptographically recorded on Public Transparency Ledger.'
-    }
-  ];
-  if (status === 'TRIAGED' || status === 'INVESTIGATING' || status === 'ACTION_PROPOSED' || status === 'RESOLVED') {
-    timeline.push({
-      stage: 'TRIAGED',
-      timestamp: submittedAt,
-      note: 'Assigned to UDSC Union Redressal Desk for preliminary investigation.'
-    });
-  }
-  if (status === 'INVESTIGATING' || status === 'ACTION_PROPOSED' || status === 'RESOLVED') {
-    timeline.push({
-      stage: 'INVESTIGATING',
-      timestamp: submittedAt,
-      note: 'Actively under formal enquiry with designated university department officials.'
-    });
-  }
-  if (status === 'ACTION_PROPOSED' || status === 'RESOLVED') {
-    timeline.push({
-      stage: 'ACTION_PROPOSED',
-      timestamp: submittedAt,
-      note: 'Administrative resolution plan drafted and submitted to UDSC Provost / Dean.'
-    });
-  }
-  if (status === 'RESOLVED') {
-    timeline.push({
-      stage: 'RESOLVED',
-      timestamp: submittedAt,
-      note: 'Grievance satisfactorily resolved and officially closed by Union Executive.'
-    });
-  }
-
-  // Parse optional Column 15 (Official Union Action Notes) published from Admin Cockpit
-  const rawActionNotes = (row[14] || '').trim();
-  if (rawActionNotes) {
-    rawActionNotes.split(/\r?\n/).filter(Boolean).forEach(line => {
-      timeline.push({
-        stage: status,
-        timestamp: submittedAt,
-        note: line.trim()
-      });
-    });
-  }
-
-  return {
-    ticketId,
-    trackToken: token,
-    category,
-    department: dept,
-    title,
-    description: desc,
-    severity,
-    status,
-    isAnonymous: isAnon,
-    studentName: complainant,
-    studentEmail: email,
-    studentPhone: phone,
-    submittedAt,
-    slaDeadline,
-    assignedOfficer: 'UDSC Students\' Union Redressal Desk',
-    dpdpConsent: true,
-    dpdpConsentTimestamp: submittedAt,
-    timeline,
-    communicationThread: []
-  };
-}
+// Sheet URL getters, parseCSV, parseFlexibleDate, and parseGrievanceRow live in ./shared.js.
 
 // ============================================================================
 // 2.5 STATE REPOSITORY (DYNAMIC & LIVE SYNCHRONIZED — ZERO FAKE DATA)
@@ -3232,12 +2999,14 @@ function renderErasureConfirmDialog(ticketId) {
 window.exerciseRightToErasure = function(ticketId) {
   captureModalInvoker();
   state.erasureConfirmTicketId = ticketId;
+  pushOverlayHistory('erasure');
   renderApp();
   focusModalHeading('#erasureCancelBtn');
 };
 
-window.closeErasureDialog = function() {
+window.closeErasureDialog = function(fromPopState = false) {
   state.erasureConfirmTicketId = null;
+  clearOverlayHistory('erasure', fromPopState);
   renderApp();
   restoreModalInvoker();
 };
@@ -3510,14 +3279,16 @@ window.openFeedbackModal = function(sourceLabel = '') {
   state.feedbackError = null;
   state.feedbackSubmittedRecord = null;
   state.feedbackSource = sourceLabel || '';
+  pushOverlayHistory('feedback');
   renderApp();
   focusModalHeading('#feedbackModalPanel button[aria-label]');
 };
 
-window.closeFeedbackModal = function() {
+window.closeFeedbackModal = function(fromPopState = false) {
   syncFeedbackInputsToState();
   state.feedbackModalOpen = false;
   state.feedbackError = null;
+  clearOverlayHistory('feedback', fromPopState);
   renderApp();
   restoreModalInvoker();
 };
@@ -3682,11 +3453,12 @@ window.openWelcomeModal = function() {
   const savedSeen = typeof localStorage !== 'undefined' && localStorage.getItem(WELCOME_SEEN_KEY) === '1';
   state.welcomeDontShowAgain = savedSeen || state.welcomeDontShowAgain !== false;
   state.welcomeModalOpen = true;
+  pushOverlayHistory('welcome');
   renderApp();
   focusModalHeading('#welcomeModalPanel button[onclick="closeWelcomeModal()"]');
 };
 
-window.closeWelcomeModal = function() {
+window.closeWelcomeModal = function(fromPopState = false) {
   const chk = typeof document !== 'undefined' ? document.getElementById('welcomeDontShowChk') : null;
   if (chk) state.welcomeDontShowAgain = Boolean(chk.checked);
   if (typeof localStorage !== 'undefined') {
@@ -3699,16 +3471,19 @@ window.closeWelcomeModal = function() {
     } catch (e) {}
   }
   state.welcomeModalOpen = false;
+  clearOverlayHistory('welcome', fromPopState);
   renderApp();
   restoreModalInvoker();
 };
 
 window.jumpFromWelcomeGuide = function(actionType) {
-  closeWelcomeModal();
   if (actionType === 'chat') {
-    openPratibaddhaChat();
+    closeWelcomeModal(true);
+    replaceOverlayHistory('welcome', 'chat');
+    openPratibaddhaChat(true);
     return;
   }
+  closeWelcomeModal(true);
   if (actionType === 'track') {
     navigateTab('track');
     return;
@@ -4056,7 +3831,7 @@ function scrollPratibaddhaToBottom() {
   if (el) el.scrollTop = el.scrollHeight;
 }
 
-window.openPratibaddhaChat = function() {
+window.openPratibaddhaChat = function(skipHistoryPush = false) {
   captureModalInvoker();
   if (state.activeTab === 'register' && state.wizardStep === 2) {
     syncDraftInputsToState();
@@ -4065,15 +3840,19 @@ window.openPratibaddhaChat = function() {
   if (!state.chatMessages.length) {
     state.chatMessages = getDefaultWelcomeMessages();
   }
+  if (!skipHistoryPush) {
+    pushOverlayHistory('chat');
+  }
   renderApp();
   scrollPratibaddhaToBottom();
   focusModalHeading('#pratibaddhaDrawerInput');
 };
 
-window.closePratibaddhaChat = function() {
+window.closePratibaddhaChat = function(fromPopState = false) {
   const drawerEl = document.getElementById('pratibaddhaDrawerInput');
   if (drawerEl) state.chatInput = drawerEl.value;
   state.chatOpen = false;
+  clearOverlayHistory('chat', fromPopState);
   renderApp();
   restoreModalInvoker();
 };
@@ -4157,41 +3936,81 @@ window.askPratibaddhaQuick = async function(rawQuery) {
 // ============================================================================
 
 window.addEventListener('popstate', (event) => {
+  if (typeof consumeSuppressedOverlayPop === 'function' && consumeSuppressedOverlayPop()) return;
+
+  // 1. Dismiss topmost open modal/drawer on mobile Back without leaving current tab/step
+  const nextOverlay = (event.state && event.state.overlay) || null;
+  if (state.erasureConfirmTicketId && nextOverlay !== 'erasure') {
+    closeErasureDialog(true);
+    return;
+  }
+  if (state.feedbackModalOpen && nextOverlay !== 'feedback') {
+    closeFeedbackModal(true);
+    return;
+  }
+  if (state.chatOpen && nextOverlay !== 'chat') {
+    closePratibaddhaChat(true);
+    return;
+  }
+  if (state.welcomeModalOpen && nextOverlay !== 'welcome') {
+    closeWelcomeModal(true);
+    return;
+  }
+
+  // 2. Preserve any Step-2 draft text before navigating across steps/tabs
+  if (state.activeTab === 'register' && state.wizardStep === 2) {
+    syncDraftInputsToState();
+  }
+
   if (event.state) {
     if (event.state.tab) state.activeTab = event.state.tab;
     if (typeof event.state.step === 'number') state.wizardStep = event.state.step;
     if (event.state.token) {
       state.searchToken = event.state.token;
       state.activeGrievance = repo.getByToken(event.state.token);
+    } else if (state.activeTab !== 'track') {
+      state.activeGrievance = null;
     }
     renderApp();
+    window.scrollTo({ top: 0, behavior: 'auto' });
   } else {
     // Revert to initial registration step 1 without closing the app
     state.activeTab = 'register';
     state.wizardStep = 1;
     renderApp();
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 });
 
 window.addEventListener('DOMContentLoaded', () => {
   // Initialize canonical history entry so mobile hardware back button navigates internal steps
-  if (typeof window !== 'undefined' && window.history && window.history.replaceState) {
-    const rawHash = (window.location.hash || '').replace('#', '');
-    if (['register', 'track', 'insights', 'dpdp'].includes(rawHash)) {
-      state.activeTab = rawHash;
-    } else if (rawHash.startsWith('step-')) {
-      const step = parseInt(rawHash.replace('step-', ''), 10);
-      if (!isNaN(step) && step >= 1 && step <= 3) {
-        state.wizardStep = step;
-      }
+  const rawHash = (window.location.hash || '').replace('#', '');
+  let initialToken = null;
+  if (['register', 'track', 'insights', 'dpdp'].includes(rawHash)) {
+    state.activeTab = rawHash;
+  } else if (rawHash.startsWith('step-')) {
+    const step = parseInt(rawHash.replace('step-', ''), 10);
+    if (!isNaN(step) && step >= 1 && step <= 3) {
+      state.wizardStep = step;
     }
-    history.replaceState({ tab: state.activeTab, step: state.wizardStep }, '', window.location.hash || `#${state.activeTab}`);
+  } else if (rawHash.startsWith('track-')) {
+    state.activeTab = 'track';
+    initialToken = rawHash.replace('track-', '').trim().toUpperCase();
+    state.searchToken = initialToken;
+  }
+  if (typeof window !== 'undefined' && window.history && window.history.replaceState) {
+    history.replaceState(
+      { tab: state.activeTab, step: state.wizardStep, ...(initialToken ? { token: initialToken } : {}) },
+      '',
+      window.location.hash || `#${state.activeTab}`
+    );
   }
   loadSavedDraft();
   const seenWelcome = typeof localStorage !== 'undefined' && localStorage.getItem(WELCOME_SEEN_KEY) === '1';
-  if (!seenWelcome && !(window.location.hash || '').startsWith('#track-')) {
+  if (!seenWelcome && !rawHash.startsWith('track-')) {
     state.welcomeModalOpen = true;
     state.welcomeDontShowAgain = true;
+    pushOverlayHistory('welcome');
   }
   renderApp();
 

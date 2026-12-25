@@ -46,8 +46,8 @@ it('firestore.samadhan.rules exists and contains isolated rules', () => {
   assert.ok(content.includes('dpdpOathSigned'), 'Must enforce DPDP oath verification');
 });
 
-it('index.html, styles.css, app.js, admin.html, admin.js and server.js exist and are populated', () => {
-  const files = ['index.html', 'styles.css', 'app.js', 'admin.html', 'admin.js', 'server.js'];
+it('index.html, shared.js, styles.css, app.js, admin.html, admin.js and server.js exist and are populated', () => {
+  const files = ['index.html', 'shared.js', 'styles.css', 'app.js', 'admin.html', 'admin.js', 'server.js'];
   files.forEach(f => {
     const p = path.join(__dirname, f);
     assert.ok(fs.existsSync(p), `${f} must exist`);
@@ -458,18 +458,23 @@ it('Privacy Boundary: Public Google Sheet payload excludes PII & confidential te
   assert.strictEqual(publicPayload.description, '[CONFIDENTIAL_TESTIMONY_WITHHELD_PUBLICLY]');
 });
 
-it('Portal links to Public Transparency Ledger in app.js and admin.js', () => {
+it('Portal links to Public Transparency Ledger in shared.js, app.js and admin.js', () => {
+  const sharedJs = fs.readFileSync(path.join(__dirname, 'shared.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const adminHtml = fs.readFileSync(path.join(__dirname, 'admin.html'), 'utf8');
   const appJs = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const adminJs = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
 
-  assert.ok(appJs.includes('getGoogleSheetViewUrl'), 'app.js must provide getGoogleSheetViewUrl');
+  assert.ok(sharedJs.includes('getGoogleSheetViewUrl'), 'shared.js must provide getGoogleSheetViewUrl');
+  assert.ok(indexHtml.includes('shared.js'), 'index.html must load shared.js');
+  assert.ok(adminHtml.includes('shared.js'), 'admin.html must load shared.js');
   assert.ok(appJs.includes('syncGrievanceToGoogleSheet'), 'app.js must sync grievances to Google Sheet');
-  assert.ok(adminJs.includes('getGoogleSheetViewUrl'), 'admin.js must provide getGoogleSheetViewUrl');
+  assert.ok(adminJs.includes('getGoogleSheetViewUrl'), 'admin.js must consume getGoogleSheetViewUrl');
 });
 
 it('CSV Parsing Engine: RFC 4180 parsing with quotes, commas, and newlines', () => {
-  const appJs = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  assert.ok(appJs.includes('function parseCSV'), 'app.js must implement RFC 4180 parseCSV');
+  const sharedJs = fs.readFileSync(path.join(__dirname, 'shared.js'), 'utf8');
+  assert.ok(sharedJs.includes('function parseCSV'), 'shared.js must implement RFC 4180 parseCSV');
 
   // Test CSV parser behavior
   const sampleCSV = '"12-11-2026, 11:50:09 PM IST","UDSC-2026-HOSTEL-421","HOSTEL","Aravali Post-Graduate Hostel","Girls entry in aravali hostel","Line 1, with comma\nLine 2 with quotes ""quoted"" text","HIGH","SUBMITTED","IDENTIFIED (CONSENTED)","Lakshay"';
@@ -784,10 +789,10 @@ it('Admin Light Mode & Student Draft/Token UX: Dual-theme cockpit parity, non-PI
 });
 
 it('Admin Inline Status Update, Google Auth Hydration & View-Only Sheet Reflection: Eliminates modal friction and CSV read-lag', () => {
+  const sharedJs = fs.readFileSync(path.join(__dirname, 'shared.js'), 'utf8');
   const adminSrc = fs.readFileSync(path.join(__dirname, 'admin.js'), 'utf8');
-  const studentApp = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const gsSrc = fs.readFileSync(path.join(__dirname, 'google-sheets-sync.gs'), 'utf8');
-  assert.ok(adminSrc.includes('gviz/tq?tqx=out:csv&headers=1') && studentApp.includes('gviz/tq?tqx=out:csv&headers=1'), 'CSV sync URL must specify &headers=1 so early rows are never swallowed into the header');
+  assert.ok(sharedJs.includes('gviz/tq?tqx=out:csv&headers=1'), 'shared.js CSV sync URL must specify &headers=1 so early rows are never swallowed into the header');
   assert.ok(adminSrc.includes('onAuthStateChanged') && adminSrc.includes('reconnectGoogleForLiveSync'), 'Admin cockpit must hydrate Firebase Auth state across reloads and support one-click Google reconnect');
   assert.ok(adminSrc.includes('renderInlineStatusDropdown') && adminSrc.includes('handleInlineStatusChange'), 'Grievance table and cards must provide inline quick-status dropdown updates');
   assert.ok(adminSrc.includes('renderSyncBannerBar(true)') && adminSrc.includes('inspectionModalScroll'), 'Inspection modal must display sync status/Undo feedback in-modal and preserve scroll position');
